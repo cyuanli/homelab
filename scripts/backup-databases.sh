@@ -95,23 +95,37 @@ dump_database() {
         return 1
     fi
 
-    local attempt rc err
+    local err attempt meta remote size sum
     err="$(mktemp)"
 
-    # kubectl exec truncates stdout and still exits 0, see kubernetes#124571
     for attempt in 1 2 3; do
-        # Uncompressed: borg applies zstd itself and dedupes a plain dump far
-        # better than a gzip stream, where one changed row perturbs everything.
-        kubectl exec -n "$namespace" "$pod" -- \
-            pg_dump --clean --if-exists --username="$user" --dbname="$dbname" > "$partial" 2>"$err"
-        rc=$?
+        meta="$(kubectl exec -n "$namespace" "$pod" -- sh -c '
+            f=$(mktemp /tmp/db-dump.XXXXXX) || exit 1
+            if ! pg_dump --clean --if-exists --username="$1" --dbname="$2" >"$f" 2>"$f.err"; then
+                head -c 200 "$f.err" >&2; rm -f "$f" "$f.err"; exit 2
+            fi
+            rm -f "$f.err"
+            if ! tail -n 5 "$f" | grep -q "PostgreSQL database dump complete"; then
+                echo "pg_dump output incomplete" >&2; rm -f "$f"; exit 3
+            fi
+            echo "DUMPMETA $f $(stat -c %s "$f") $(sha256sum "$f" | cut -d" " -f1)"
+        ' sh "$user" "$dbname" 2>"$err" | grep '^DUMPMETA ')"
 
-        if [[ $rc -ne 0 ]]; then
-            log_warning "pg_dump exit $rc for '$name' attempt $attempt/3: $(head -c 200 "$err")"
-        elif ! tail -5 "$partial" | grep -q "PostgreSQL database dump complete"; then
-            log_warning "Dump for '$name' truncated at $(stat -c %s "$partial") bytes, attempt $attempt/3"
+        if [[ -z "$meta" ]]; then
+            log_warning "In-pod pg_dump failed for '$name' attempt $attempt/3: $(grep -v '^nvidia driver' "$err" | head -c 200)"
         else
-            break
+            read -r _ remote size sum <<< "$meta"
+            if ! fetch_remote_file "$namespace" "$pod" "$remote" "$size" "$partial"; then
+                log_warning "Copy of '$name' stalled at $(stat -c %s "$partial") of $size bytes, attempt $attempt/3"
+            elif [[ "$(sha256sum "$partial" | cut -d' ' -f1)" != "$sum" ]]; then
+                log_warning "Checksum mismatch for '$name', attempt $attempt/3"
+            elif [[ "$(head -c 2 "$partial")" != "--" ]]; then
+                log_warning "Dump for '$name' does not start with a SQL comment, attempt $attempt/3"
+            else
+                kubectl exec -n "$namespace" "$pod" -- rm -f "$remote" >/dev/null 2>&1
+                break
+            fi
+            kubectl exec -n "$namespace" "$pod" -- rm -f "$remote" >/dev/null 2>&1
         fi
 
         rm -f "$partial"
@@ -126,15 +140,34 @@ dump_database() {
 
     rm -f "$err"
 
-    local size
-    size="$(stat -c %s "$partial")"
-
     chmod 600 "$partial"
     mv "$partial" "$target"
 
-    log_success "Dumped '$name' ($(numfmt --to=iec "$size"))"
+    log_success "Dumped '$name' ($(numfmt --to=iec "$size"), sha256 verified)"
     record "$name" 1
     return 0
+}
+
+# kubectl exec truncates stdout (kubernetes#124571) and the nvidia runtime prepends a notice to it
+fetch_remote_file() {
+    local namespace="$1" pod="$2" remote="$3" size="$4" out="$5"
+    local marker="__DUMP_BEGIN_${RANDOM}${RANDOM}__"
+    local chunk have off try
+    chunk="$(mktemp)"
+    : > "$out"
+
+    for try in $(seq 1 20); do
+        have="$(stat -c %s "$out")"
+        [[ $have -ge $size ]] && break
+        kubectl exec -n "$namespace" "$pod" -- sh -c 'printf "%s\n" "$1"; tail -c +"$2" "$3"' \
+            sh "$marker" "$((have + 1))" "$remote" > "$chunk" 2>/dev/null
+        off="$(grep -a -b -m1 -x -F "$marker" "$chunk" | cut -d: -f1)"
+        [[ -n "$off" ]] || continue
+        tail -c +"$((off + ${#marker} + 2))" "$chunk" >> "$out"
+    done
+
+    rm -f "$chunk"
+    [[ $(stat -c %s "$out") -eq $size ]]
 }
 
 main() {

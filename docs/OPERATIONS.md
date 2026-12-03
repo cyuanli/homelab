@@ -188,15 +188,28 @@ The Nextcloud `config/` directory (inside the `nextcloud-data` local-path PVC)
 is also in `source_directories`: it holds `secret` and `passwordsalt`, without
 which a restored DB dump can't be fully used.
 
-Dumps are written atomically (`.part` → `mv`) and only promoted if pg_dump's
-completion marker is present, since `pg_dump` exits 0 on a connection dropped
-mid-stream.
+Since 2026-12-03 `pg_dump` runs **inside the pod** to a temp file under `/tmp`.
+The pod checks pg_dump's completion marker, then reports the file's size and
+SHA-256. The script copies the file out with resume-by-offset (`tail -c +N`,
+up to 20 chunks), checks the SHA-256 and that the file starts with `--`, and
+only then promotes `.part` → `.sql` and deletes the pod's temp file. The whole
+thing is retried up to 3 times.
 
-> ⚠️ **`kubectl exec` silently truncates large stdout and still exits 0**
-> ([kubernetes#124571](https://github.com/kubernetes/kubernetes/issues/124571)).
-> Measured on the 693 MB immich dump at roughly 3 attempts in 10. The dump is
-> retried up to 3 times against the completion marker, which is the only
-> reliable detector. Do not drop the retry loop or the marker check.
+> ⚠️ **`kubectl exec` stdout is not a clean channel.**
+> - It silently truncates large output and still exits 0
+>   ([kubernetes#124571](https://github.com/kubernetes/kubernetes/issues/124571)).
+>   Seen on the ~700 MB immich dump on 5 of 13 nights from 2026-11-21 to
+>   2026-12-03, all 3 attempts on 11-21 and 12-03.
+> - On cyl-aspiree17 the nvidia container runtime writes `nvidia driver
+>   modules are not yet loaded, invoking runc directly` into **stdout**, so
+>   immich dumps taken while immich-postgres ran there (pod up since
+>   ~2026-08-22) likely start with that line; check with `sudo head -1`. It breaks
+>   the first `SET` statement on restore. Strip line 1 of an older dump before
+>   feeding it to `psql`: `tail -n +2 immich.sql | psql ...`.
+>
+> Never stream `kubectl exec ... pg_dump > file` for anything that matters; this
+> applies to the ad-hoc `pg_dump` examples elsewhere in this file too. Check the
+> first line and the completion marker of any dump you take by hand.
 
 > ⚠️ **A failed dump does not fail the backup.** The script always exits 0 so
 > that one unreachable database cannot cost you that night's file backups. It
