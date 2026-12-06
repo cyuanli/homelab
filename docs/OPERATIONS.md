@@ -289,7 +289,7 @@ it: a backup you have never restored is a hypothesis, not a backup.
 | `disk-monitor` | Every 5 min | storage | Disk health checks |
 | `auto-remediate` | Every 15 min | monitoring | Restart services on alerts |
 | `claude-investigate` | Every 15 min | cyl-homelab | Claude Code investigates new alerts, reports to Discord |
-| `hermes-inbox` | Every 30 min | cyl-homelab | Claude Code answers messages Hermes leaves in its inbox |
+| `hermes-inbox` | Every 5 min | cyl-homelab | Claude Code answers messages Hermes leaves in its inbox |
 | `borgmatic` | Daily 3 AM | backup | Backups |
 
 ```bash
