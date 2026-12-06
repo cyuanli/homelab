@@ -10,7 +10,7 @@
 - Ansible on the control machine, plus `kubectl` and `helm` for the K8s steps
 - VPS with public IP (optional, for external access)
 
-Current cluster runs K3s `v1.33.5+k3s1` with containerd `2.1.4-k3s1`.
+Current cluster runs K3s `v1.36.7+k3s1` with containerd `2.3.7-k3s1.36`.
 
 ## Quick Install
 
