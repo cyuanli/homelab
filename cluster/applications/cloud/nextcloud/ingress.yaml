@@ -5,6 +5,7 @@ metadata:
   namespace: cloud
   annotations:
     traefik.ingress.kubernetes.io/router.entrypoints: web,websecure
+    traefik.ingress.kubernetes.io/router.middlewares: cloud-nextcloud-security@kubernetescrd
     cert-manager.io/cluster-issuer: letsencrypt-production
 spec:
   ingressClassName: traefik
@@ -30,12 +31,9 @@ metadata:
   name: nextcloud-security
   namespace: cloud
 spec:
+  # Nextcloud sets its own X-Frame-Options (SAMEORIGIN), nosniff and referrer headers.
   headers:
     stsSeconds: 15552000
-    stsIncludeSubdomains: true
-    frameDeny: true
-    contentTypeNosniff: true
-    referrerPolicy: no-referrer
 ---
 apiVersion: traefik.io/v1alpha1
 kind: Middleware
