@@ -174,5 +174,9 @@ Bumping Bridge: new version + sha256 of the `.deb`, after `gpg --verify` against
 
 ## Updating
 
+To restart only the gateway (no image pull, sidecars untouched):
+`kubectl -n ai exec deploy/hermes -c hermes -- su hermes -s /bin/sh -c 'hermes gateway restart'`.
+Logs: `/opt/data/logs/gateways/default/current`.
+
 `kubectl -n ai rollout restart deploy/hermes` pulls the latest image. The `claude` CLI does not
 update with the image; rerun the `npm install` and `install.cjs` lines.

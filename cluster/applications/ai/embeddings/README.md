@@ -5,6 +5,9 @@ loaded on `cyl-aspiree17` so Hermes's `semindex.py` doesn't load 2.1GB into its 
 search and update. Same fastembed/onnxruntime versions as Hermes's venv, so vectors match the
 existing index (checked: cosine 1.000000 against stored chunks). Bump them together with Hermes's.
 
+If this server is down, `semindex.py update` skips the run and `search` loads the model locally.
+A local load in `update` got the Hermes pod evicted every hour on cyl-homelab.
+
 In-cluster only: `http://embeddings.ai.svc:8080`, no auth.
 
 ```bash
