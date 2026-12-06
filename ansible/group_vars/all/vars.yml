@@ -13,9 +13,9 @@ k3s_flannel_external_ip: false
 # Shared by k3s.yml server and agent installs; tailscale_ip is registered there.
 k3s_node_args: >-
   --node-name {{ inventory_hostname }}
-  --kubelet-arg=eviction-hard=memory.available<500Mi
-  --kubelet-arg=eviction-soft=memory.available<1Gi
-  --kubelet-arg=eviction-soft-grace-period=memory.available=1m30s
+  '--kubelet-arg=eviction-hard=memory.available<500Mi'
+  '--kubelet-arg=eviction-soft=memory.available<1Gi'
+  '--kubelet-arg=eviction-soft-grace-period=memory.available=1m30s'
   --kubelet-arg=system-reserved=cpu={{ kubelet_system_reserved_cpu }},memory={{ kubelet_system_reserved_memory }}
   --kubelet-arg=kube-reserved=cpu={{ kubelet_kube_reserved_cpu }},memory={{ kubelet_kube_reserved_memory }}
   --kubelet-arg=cpu-manager-policy={{ kubelet_cpu_manager_policy }}
