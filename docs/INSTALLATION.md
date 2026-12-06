@@ -107,13 +107,21 @@ kubectl apply -f cluster/manifests/traefik/
 
 cert-manager itself is **not** vendored in this repo — only the ClusterIssuers
 are. Install it first, then apply the issuers (which reference `ACME_EMAIL` and
-your domain). The running cluster has `v1.16.2` installed from the upstream
-static manifest (there is no cert-manager Helm release):
+your domain). The running cluster has `v1.21.3` installed from the upstream
+static manifest (there is no cert-manager Helm release). Upgrade one minor
+version at a time and read each upgrade note:
 
 ```bash
 kubectl apply -f https://github.com/cert-manager/cert-manager/releases/download/v1.21.3/cert-manager.yaml
 kubectl -n cert-manager rollout status deploy/cert-manager
 kubectl apply -f cluster/manifests/cert-manager/
+```
+
+k3s runs with `--disable local-storage`, so local-path-provisioner is installed
+from its upstream manifest (`v0.0.38`):
+
+```bash
+kubectl apply -f https://raw.githubusercontent.com/rancher/local-path-provisioner/v0.0.38/deploy/local-path-storage.yaml
 ```
 
 ### Deploy Applications
