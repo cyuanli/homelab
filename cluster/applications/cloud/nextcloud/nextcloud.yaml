@@ -90,6 +90,36 @@ spec:
           limits:
             cpu: 1000m
             memory: 1Gi
+      # Background jobs. Keep the image in step with the nextcloud container.
+      - name: cron
+        image: nextcloud:35.0.3-apache
+        command: ["/cron.sh"]
+        env:
+        - name: REDIS_HOST
+          value: redis
+        - name: REDIS_HOST_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: nextcloud-secrets
+              key: redis-password
+        - name: OVERWRITEPROTOCOL
+          value: https
+        - name: OVERWRITEHOST
+          value: drive.cliff.li
+        - name: OVERWRITECLIURL
+          value: https://drive.cliff.li
+        volumeMounts:
+        - name: nextcloud-data
+          mountPath: /var/www/html
+        - name: nextcloud-files
+          mountPath: /var/www/html/data
+        resources:
+          requests:
+            cpu: 50m
+            memory: 128Mi
+          limits:
+            cpu: 500m
+            memory: 1Gi
       volumes:
       - name: nextcloud-data
         persistentVolumeClaim:
