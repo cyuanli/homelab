@@ -1,0 +1,6 @@
+[Unit]
+Description=Export reboot-required metric for node-exporter
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/reboot-required-metric.sh

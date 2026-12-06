@@ -281,6 +281,26 @@ For Nextcloud, substitute `postgres-0`, user/db `nextcloud`, and scale
 **Neither restore path has been exercised end to end.** Test it before you need
 it: a backup you have never restored is a hypothesis, not a backup.
 
+### Node OS updates
+
+`unattended-upgrades` (installed by `packages.yml`) installs Debian security
+updates daily and **never reboots**. Its config is
+`config/apt/52homelab-unattended-upgrades`; NVIDIA packages are excluded because
+new userspace against the still-loaded kernel module breaks GPU pods until a
+reboot. Check what it did: `/var/log/unattended-upgrades/unattended-upgrades.log`.
+
+Everything else (point-release updates, k3s) is run by hand:
+`ansible-playbook -i inventory.yml playbooks/update.yml --ask-become-pass`.
+
+`NodeRebootRequired` fires once a node has run an older kernel than its newest
+installed one (or had `/run/reboot-required`) for 7 days. Reboot one node at a
+time and wait for it to be Ready before the next. On the GNOME nodes a plain
+`sudo reboot` can be refused by an inhibitor or polkit; this works:
+
+```bash
+sudo systemctl start reboot.target --job-mode=replace-irreversibly
+```
+
 ## Scheduled Tasks (Systemd Timers)
 
 | Timer | Schedule | Node Group | Purpose |
@@ -291,6 +311,7 @@ it: a backup you have never restored is a hypothesis, not a backup.
 | `claude-investigate` | Every 15 min | cyl-homelab | Claude Code investigates new alerts, reports to Discord |
 | `hermes-inbox` | Every 5 min | cyl-homelab | Claude Code answers messages Hermes leaves in its inbox |
 | `borgmatic` | Daily 3 AM | backup | Backups |
+| `reboot-required-metric` | Hourly | all | Exports `node_reboot_required` for the `NodeRebootRequired` alert |
 
 ```bash
 systemctl list-timers                    # All timers
@@ -308,7 +329,7 @@ ansible-playbook playbooks/systemd-timers.yml --ask-become-pass
 ```
 
 This deploys disk-monitor + snapraid-runner to storage nodes, auto-remediate to monitoring nodes,
-and claude-investigate + hermes-inbox to cyl-homelab.
+claude-investigate + hermes-inbox to cyl-homelab, and reboot-required-metric to every node.
 
 ### Headless Claude runs
 

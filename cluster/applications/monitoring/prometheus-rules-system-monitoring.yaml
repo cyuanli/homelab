@@ -239,3 +239,22 @@ spec:
       annotations:
         summary: "Database dump for {{ $labels.database }} is suspiciously small"
         description: "Dump of {{ $labels.database }} on {{ $labels.instance }} is only {{ $value | humanize1024 }}B. Expected hundreds of MB. The database may be empty or the dump may be incomplete - verify before relying on this backup."
+
+    # unattended-upgrades never reboots; this is the reminder to do it by hand
+    - alert: NodeRebootRequired
+      expr: node_reboot_required == 1 and (time() - node_reboot_required_since_timestamp_seconds) > 7 * 86400
+      for: 1h
+      labels:
+        severity: warning
+      annotations:
+        summary: "{{ $labels.instance }} has needed a reboot for over a week"
+        description: "A newer kernel is installed or /run/reboot-required exists. Reboot nodes one at a time (see OPERATIONS.md → Node OS updates)."
+
+    - alert: RebootRequiredMetricStale
+      expr: time() - node_textfile_mtime_seconds{file=~".*reboot_required.prom"} > 3 * 3600
+      for: 30m
+      labels:
+        severity: warning
+      annotations:
+        summary: "reboot-required metric not updated on {{ $labels.instance }}"
+        description: "reboot-required-metric.timer should refresh it hourly. Check: systemctl status reboot-required-metric.timer"

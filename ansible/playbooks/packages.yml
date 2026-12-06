@@ -12,7 +12,17 @@
           - unzip
           - jq
           - nfs-common
+          - unattended-upgrades
         state: present
+
+    - name: Configure unattended-upgrades
+      ansible.builtin.copy:
+        src: "../../config/apt/{{ item }}"
+        dest: /etc/apt/apt.conf.d/
+        mode: "0644"
+      loop:
+        - 20auto-upgrades
+        - 52homelab-unattended-upgrades
 
 - name: Install server packages
   hosts: servers

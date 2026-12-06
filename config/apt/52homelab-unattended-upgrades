@@ -1,0 +1,15 @@
+// Security only; reboots are done by hand (see OPERATIONS.md)
+#clear Unattended-Upgrade::Origins-Pattern;
+Unattended-Upgrade::Origins-Pattern {
+        "origin=Debian,codename=${distro_codename}-security,label=Debian-Security";
+};
+
+// New userspace against the loaded kernel module breaks GPU pods until reboot
+Unattended-Upgrade::Package-Blacklist {
+        "nvidia-";
+        "libnvidia-";
+        "libcuda";
+        "firmware-nvidia-";
+};
+
+Unattended-Upgrade::Automatic-Reboot "false";
