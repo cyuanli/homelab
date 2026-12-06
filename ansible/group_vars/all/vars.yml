@@ -5,7 +5,7 @@ data_root: /media/data
 app_storage_root: /srv/app-storage
 exports_root: /exports
 
-k3s_version: v1.35.11+k3s1
+k3s_version: v1.36.7+k3s1
 server_url: https://192.168.1.94:6443
 kubelet_cpu_manager_policy: static
 # Critical k3s arg: a server joining with a different value fails. See docs/OPERATIONS.md.
