@@ -5,7 +5,7 @@ metadata:
   namespace: automation
   annotations:
     traefik.ingress.kubernetes.io/router.entrypoints: web,websecure
-    traefik.ingress.kubernetes.io/router.middlewares: infrastructure-https-redirect@kubernetescrd,automation-zigbee2mqtt-auth@kubernetescrd
+    traefik.ingress.kubernetes.io/router.middlewares: automation-zigbee2mqtt-auth@kubernetescrd
     cert-manager.io/cluster-issuer: letsencrypt-production
   labels:
     app: zigbee2mqtt
