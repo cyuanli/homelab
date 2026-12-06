@@ -61,6 +61,11 @@ $H hermes config set model.default sonnet
 6. From your own account, start a DM with the bot and verify its `hermes` device if your client
    asks.
 
+`plugins/matrix-late-key-retry` works around mautrix dropping messages whose room key arrives
+after the event (Element X keys can lag 15-30 s; hermes-agent #126392). Install by copying the
+folder to `/opt/data/plugins/` (owned by `hermes`) and `$H hermes plugins enable
+matrix-late-key-retry`; it loads live. Drop it once upstream retries late keys.
+
 If encryption breaks, get a new token (new device) and delete
 `/srv/app-storage/hermes/platforms/matrix/store/crypto.db`.
 

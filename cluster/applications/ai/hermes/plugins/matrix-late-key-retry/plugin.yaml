@@ -1,0 +1,11 @@
+name: matrix-late-key-retry
+label: Matrix Late Key Retry
+kind: standalone
+version: 0.1.0
+description: >
+  Replaces mautrix's DecryptionDispatcher on the Matrix client. When a megolm
+  event arrives before its room key, waits in a background task (30 s) for the
+  key, then requests it from the sender device (20 s), then decrypts and
+  dispatches the event normally. Upstream mautrix 0.21.1 drops such events.
+  See hermes-agent #126392.
+author: Claude Code (for Cliff)
