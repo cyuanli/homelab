@@ -148,6 +148,10 @@ helm upgrade --install home-assistant pajikos/home-assistant -n automation \
 
 # Monitoring
 helm repo add prometheus-community https://prometheus-community.github.io/helm-charts
+kubectl apply -f cluster/applications/monitoring/namespace.yaml
+# Must exist before the install: Alertmanager mounts it. claude-investigate reads it too.
+kubectl -n monitoring create secret generic alertmanager-discord-webhook \
+  --from-literal=webhook-url='https://discord.com/api/webhooks/...'
 # Helm never upgrades CRDs: on any bump that changes them (93.1 -> 93.6 did), first apply the new chart's
 # charts/crds/crds/ with `kubectl apply --server-side --force-conflicts`.
 helm upgrade --install kube-prometheus-stack prometheus-community/kube-prometheus-stack \
@@ -156,7 +160,6 @@ helm upgrade --install kube-prometheus-stack prometheus-community/kube-prometheu
 helm upgrade --install prometheus-blackbox-exporter prometheus-community/prometheus-blackbox-exporter \
   --version 11.21.3 \
   -n monitoring -f cluster/applications/monitoring/blackbox-exporter-values.yaml
-kubectl apply -f cluster/applications/monitoring/alertmanager-discord.yaml
 kubectl apply -f cluster/applications/monitoring/prometheus-rules-*.yaml
 kubectl apply -f cluster/applications/monitoring/storage-pvs.yaml \
               -f cluster/applications/monitoring/storage-pvcs.yaml

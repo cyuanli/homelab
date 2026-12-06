@@ -410,8 +410,7 @@ ExecStopPost=-/home/cyl/homelab/scripts/snapraid-notify.sh $SERVICE_RESULT
 authoritative, then falls back to grepping `/var/log/snapraid.log`, which
 catches a runner that exits 0 while logging errors. It writes Prometheus
 metrics to the node_exporter textfile collector. Alertmanager routes them to
-Discord via the `alertmanager-discord` deployment in the `monitoring`
-namespace. There is no standalone `/usr/local/bin/snapraid-notify` and no
+Discord with its built-in Discord receiver. There is no standalone `/usr/local/bin/snapraid-notify` and no
 webhook URL to configure here.
 
 A manual `snapraid sync` writes no metric. Only runs through

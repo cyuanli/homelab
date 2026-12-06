@@ -24,7 +24,7 @@ Internet → VPS (Nginx) → Tailscale Tunnel → K3s Cluster (Traefik) → Appl
 - **Cloud Storage** (`cloud`): Nextcloud, Immich (photo management), PostgreSQL, Redis
 - **Home Automation** (`automation`): Home Assistant, MariaDB, Mosquitto (MQTT), Zigbee2MQTT
 - **Games** (`games`): Minecraft servers (Cobblestone, Sandstone, Apricorn) with mc-router
-- **Monitoring** (`monitoring`): Prometheus, Grafana, Alertmanager, blackbox-exporter, alertmanager-discord
+- **Monitoring** (`monitoring`): Prometheus, Grafana, Alertmanager, blackbox-exporter
 - **Utilities** (`utilities`): Syncthing, Whoami
 - **Location** (`location`): OwnTracks (recorder + frontend)
 

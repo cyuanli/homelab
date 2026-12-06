@@ -71,8 +71,7 @@ names change between boots. Current mapping:
 [`config/system-configs/DRIVE-MAPPING.md`](../config/system-configs/DRIVE-MAPPING.md).
 
 Alerting is not configured here — alerts are emitted as Prometheus metrics to
-the node_exporter textfile collector and routed by Alertmanager (Discord via
-`alertmanager-discord` in the `monitoring` namespace).
+the node_exporter textfile collector and routed by Alertmanager's built-in Discord receiver.
 
 ### HTTP Basic Auth
 
