@@ -27,6 +27,11 @@ spec:
         ports:
         - containerPort: 80
           name: http
+        volumeMounts:
+        - name: config
+          mountPath: /usr/share/nginx/html/config/config.js
+          subPath: config.js
+          readOnly: true
         livenessProbe:
           httpGet:
             path: /
@@ -46,6 +51,21 @@ spec:
           limits:
             cpu: 200m
             memory: 256Mi
+      volumes:
+      - name: config
+        configMap:
+          name: owntracks-frontend-config
+---
+# The image's nginx loops (500) on a missing config.js
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: owntracks-frontend-config
+  namespace: location
+data:
+  config.js: |
+    window.owntracks = window.owntracks || {};
+    window.owntracks.config = {};
 ---
 apiVersion: v1
 kind: Service
