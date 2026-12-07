@@ -10,8 +10,9 @@ Internet → VPS (Nginx) → Tailscale VPN → K3s Cluster (Traefik) → Applica
 
 ### Infrastructure
 - **K3s**: Lightweight Kubernetes with 3-node HA control plane (embedded etcd).
-  7 nodes total: 3 servers (`cyl-homelab`, `cyl-mitx`, `cyl-optiplex9020`) and
-  4 agents (`cyl-aspiree17`, `cyl-inspiron14`, `cyl-xps13`, `cyl-yoga213`).
+  3 servers (`cyl-homelab`, `cyl-aspiree17`, `cyl-optiplex9020`) and
+  3 agents (`cyl-inspiron14`, `cyl-xps13`, `cyl-yoga213`). `cyl-mitx` is
+  offline and will rejoin as a Tailscale-only agent.
 - **Traefik**: Ingress controller with automatic HTTPS. Deployed from
   `cluster/manifests/traefik/` as a **DaemonSet in the `infrastructure`
   namespace** — not the K3s bundled Traefik in `kube-system`.

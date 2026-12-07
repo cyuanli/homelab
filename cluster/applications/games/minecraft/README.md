@@ -38,6 +38,10 @@ minecraft/
 | Sandstone | sandstone.mc.cliff.li | it gets everywhere | Fabric (Latest) | cyl-mitx | **scaled to 0** |
 | Apricorn | apricorn.mc.cliff.li | Cobblemon Adventures | Fabric (Latest) + Cobblemon | cyl-mitx | **scaled to 0** |
 
+cyl-mitx is offline until it rejoins as a Tailscale agent, so Cobblestone is
+scaled to 0 and the `minecraft-backup` CronJob is suspended. Undo both once mitx
+is Ready.
+
 Sandstone and Apricorn are idled — their Helm releases, PVCs and services still
 exist, only the pods are stopped. The idle state is pinned as `replicaCount: 0`
 in each world's values file, **not** by a manual `kubectl scale`: the chart

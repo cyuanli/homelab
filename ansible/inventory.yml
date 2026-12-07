@@ -15,7 +15,8 @@ all:
           kubelet_system_reserved_memory: "2Gi"
           kubelet_kube_reserved_cpu: "1"
           kubelet_kube_reserved_memory: "500Mi"
-        cyl-mitx:
+        cyl-aspiree17:
+          k3s_extra_args: "--default-runtime nvidia"
           kubelet_system_reserved_cpu: "1"
           kubelet_system_reserved_memory: "1.5Gi"
           kubelet_kube_reserved_cpu: "1"
@@ -37,12 +38,6 @@ all:
         cyl-optiplex9020:
     agents:
       hosts:
-        cyl-aspiree17:
-          k3s_extra_args: "--default-runtime nvidia"
-          kubelet_system_reserved_cpu: "1"
-          kubelet_system_reserved_memory: "1.5Gi"
-          kubelet_kube_reserved_cpu: "1"
-          kubelet_kube_reserved_memory: "500Mi"
         cyl-inspiron14:
           kubelet_system_reserved_cpu: "500m"
           kubelet_system_reserved_memory: "1.5Gi"

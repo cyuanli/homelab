@@ -89,6 +89,12 @@ running.
   members, then follow "Uninstalling k3s" and move the host to `agents`.
 - Re-apply `nodes/<node>/labels.yaml` after the node rejoins. Deleting the Node
   object drops its labels.
+- Servers need wired Ethernet and a DHCP reservation: etcd peers and NFS
+  exports use the LAN IP. A new IP must go into `config/system-configs/exports`
+  and `/etc/exports` (`sudo exportfs -ra`), or Traefik's NFS mount is denied.
+- Check `ip route get 192.168.1.94` on the node before joining. On aspiree17
+  the `192.168.1.0/24` route vanished after WiFi was turned off, so LAN traffic
+  went via the router and TCP timed out. `nmcli connection up <conn>` fixed it.
 
 ### Changing k3s flags on a running node
 

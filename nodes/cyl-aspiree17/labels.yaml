@@ -1,4 +1,4 @@
-# 4 CPU, 16GB
+# 4 CPU, 16GB, GTX 940MX
 apiVersion: v1
 kind: Node
 metadata:
@@ -6,3 +6,6 @@ metadata:
   labels:
     homelab/cpu-tier: low
     homelab/memory-tier: high
+    homelab/gpu: "true"
+    homelab/gpu-memory: 2gb
+    homelab/gpu-model: gtx-940mx

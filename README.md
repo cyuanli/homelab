@@ -116,7 +116,7 @@ Use 3 or 5 control planes for HA (odd number for etcd quorum).
 # On VPS
 cd vps/
 cp config/vps.env config/vps.env.local
-# Edit: HOME_PC_NAMES="cyl-homelab cyl-optiplex9020 cyl-mitx"
+# Edit: HOME_PC_NAMES="cyl-homelab cyl-optiplex9020 cyl-aspiree17"
 sudo bash scripts/setup.sh
 ```
 

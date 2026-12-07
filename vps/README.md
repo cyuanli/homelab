@@ -17,7 +17,7 @@ Internet → VPS (Nginx) → Tailscale VPN → K3s Cluster (Traefik) → Applica
 
 2. **Configure** `config/vps.env.local`:
    ```bash
-   HOME_PC_NAMES="cyl-homelab cyl-optiplex9020 cyl-mitx"  # Tailscale hostnames
+   HOME_PC_NAMES="cyl-homelab cyl-optiplex9020 cyl-aspiree17"  # Tailscale hostnames
    TAILSCALE_AUTHKEY="tskey-auth-..."
    ```
 
