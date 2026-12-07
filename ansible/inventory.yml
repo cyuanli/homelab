@@ -53,3 +53,12 @@ all:
           kubelet_system_reserved_memory: "1.5Gi"
           kubelet_kube_reserved_cpu: "500m"
           kubelet_kube_reserved_memory: "500Mi"
+        # remote site, Tailscale only. taint keeps NFS-backed pods off it
+        cyl-mitx:
+          k3s_server_url: https://100.93.141.39:6443
+          k3s_tailscale_only: true
+          k3s_extra_args: "--node-taint homelab/remote=true:NoSchedule"
+          kubelet_system_reserved_cpu: "1"
+          kubelet_system_reserved_memory: "1.5Gi"
+          kubelet_kube_reserved_cpu: "1"
+          kubelet_kube_reserved_memory: "500Mi"

@@ -34,13 +34,18 @@ minecraft/
 
 | Server | Domain | MOTD | Type | Node | State (2026-08-21) |
 |--------|--------|------|------|------|--------------------|
-| Cobblestone | cobblestone.mc.cliff.li | Cliff's Magical World | Fabric (Latest) | cyl-mitx | running (1/1) |
+| Cobblestone | cobblestone.mc.cliff.li | Cliff's Magical World | Fabric (Latest) | cyl-mitx | **scaled to 0** (2026-12-07) |
 | Sandstone | sandstone.mc.cliff.li | it gets everywhere | Fabric (Latest) | cyl-mitx | **scaled to 0** |
 | Apricorn | apricorn.mc.cliff.li | Cobblemon Adventures | Fabric (Latest) + Cobblemon | cyl-mitx | **scaled to 0** |
 
-cyl-mitx is offline until it rejoins as a Tailscale agent, so Cobblestone is
-scaled to 0 and the `minecraft-backup` CronJob is suspended. Undo both once mitx
-is Ready.
+Since 2026-12-07 cyl-mitx is a remote, Tailscale-only agent, tainted
+`homelab/remote=true:NoSchedule` (the worlds and the backup job tolerate it).
+Its pods can't reach pods on the LAN nodes yet (docs/OPERATIONS.md, "Nodes off
+the LAN"), so all three worlds are at `replicaCount: 0`, and the
+`minecraft-backup` CronJob is suspended live. To bring Cobblestone back, fix the
+pod networking first, then drop `replicaCount: 0`, `helm upgrade` with
+`--version 5.0.0`, and unsuspend the CronJob. The CronJob already uses the
+`minecraft-backups-tailscale` PV.
 
 Sandstone and Apricorn are idled — their Helm releases, PVCs and services still
 exist, only the pods are stopped. The idle state is pinned as `replicaCount: 0`

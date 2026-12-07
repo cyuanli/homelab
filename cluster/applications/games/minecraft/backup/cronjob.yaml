@@ -23,6 +23,11 @@ spec:
           # local-path PVs are node-local.
           nodeSelector:
             kubernetes.io/hostname: cyl-mitx
+          tolerations:
+          - key: homelab/remote
+            operator: Equal
+            value: "true"
+            effect: NoSchedule
 
           containers:
           - name: backup
@@ -239,4 +244,4 @@ spec:
               claimName: minecraft-apricorn-datadir
           - name: minecraft-backups
             persistentVolumeClaim:
-              claimName: minecraft-backups
+              claimName: minecraft-backups-tailscale

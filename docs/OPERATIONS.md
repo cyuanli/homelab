@@ -114,15 +114,33 @@ flannel-iface on `tailscale0`), and `k3s_extra_args` (e.g.
 
 - Servers must stay on the LAN. k3s does not support embedded etcd across
   networks ([docs](https://docs.k3s.io/networking/distributed-multicloud)).
-- Set `k3s_flannel_external_ip: true` in `ansible/group_vars/all/vars.yml`,
-  then reconfigure servers one at a time, cyl-homelab (`--cluster-init`)
-  first: `--limit cyl-homelab`, then each other server. Flannel then uses each node's
-  `--node-external-ip` (its Tailscale IP) for VXLAN. This is a **critical** k3s
-  arg: a server joining with a different value fails. Once it is true, every
-  future server gets it from the same var.
-- The remote agent: `k3s_server_url: https://100.93.141.39:6443` and
-  `k3s_tailscale_only: true` in the inventory. Join it with
-  `./scripts/manage-nodes.sh add <node> --tailscale`.
+- **Pod networking to a remote node is unsolved.** A remote node's pods can't
+  reach pods on LAN nodes: those advertise LAN IPs as their VXLAN endpoints,
+  and the remote site may even use the same subnet.
+  > ⚠️ **Do not turn on `k3s_flannel_external_ip` as it stands.** Tried on
+  > 2026-12-07, it broke **all** cross-node pod traffic for about 25 minutes, LAN
+  > nodes included. Peers then advertise Tailscale IPs, but on LAN nodes
+  > `flannel.1` stays bound to the LAN interface (`ip -d link show flannel.1`
+  > → `local 192.168.1.94 dev enp2s0`), so VXLAN to 100.x never arrives. Only
+  > nodes with `--flannel-iface tailscale0` (`k3s_tailscale_only`) work that
+  > way. Reverted by setting it back to false, reconfiguring the servers one at
+  > a time, then restarting the agents.
+  >
+  > Candidate fixes, both cluster-wide and untested: `--flannel-iface
+  > tailscale0` on every node, or k3s's Tailscale integration (`--vpn-auth`).
+  > Either needs a test plan first.
+  - When only cyl-homelab had the flag, 1 of 3 restarted agents picked it up.
+    Possibly each agent takes it from whichever server it connects to (not
+    verified). Restart agents only after every server is done.
+- The remote agent: `k3s_server_url: https://100.93.141.39:6443`,
+  `k3s_tailscale_only: true` and `--node-taint homelab/remote=true:NoSchedule`
+  in the inventory, then `k3s.yml --limit <node>`. The taint keeps ordinary
+  pods off it: their NFS PVs point at `192.168.1.94`, which a remote node
+  cannot reach. Pods meant for it need the matching toleration (see the
+  Minecraft values and backup CronJob).
+- cyl-mitx's remote site also uses `192.168.1.0/24`. A `192.168.1.x` address
+  doesn't tell you which site it's on, so never advertise that subnet as a
+  Tailscale route from either site.
 - NFS PVs use `192.168.1.94`, which a remote node cannot reach. Use a PV that
   points at `100.93.141.39` (e.g. `minecraft-backups-tailscale`), and add the
   node's Tailscale IP to `config/system-configs/exports`.

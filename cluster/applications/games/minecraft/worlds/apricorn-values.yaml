@@ -60,7 +60,11 @@ persistence:
 nodeSelector:
   kubernetes.io/hostname: cyl-mitx
 
-tolerations: []
+tolerations:
+  - key: homelab/remote
+    operator: Equal
+    value: "true"
+    effect: NoSchedule
 affinity:
   nodeAffinity:
     requiredDuringSchedulingIgnoredDuringExecution:
