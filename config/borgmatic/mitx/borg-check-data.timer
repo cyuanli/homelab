@@ -1,0 +1,9 @@
+[Unit]
+Description=Monthly borg data verification
+
+[Timer]
+OnCalendar=Sun *-*-01..07 10:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target

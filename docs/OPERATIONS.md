@@ -156,16 +156,23 @@ UUID `bd394ab0-…` mounted at `/media/archive`, over Tailscale). Root's
 that key is limited to `command="borg serve --restrict-to-path /media/archive/borg",restrict`.
 
 Checks don't run on homelab (`skip_actions: [check]`): through borg they would read the
-repo over the internet. `config/borgmatic/mitx/borg-check.{service,timer}` run
-`borg check --repository-only` on mitx every Sunday at 10:00 as cyl, without the passphrase,
-and write `borg_check_last_run_status` to node-exporter's textfile dir there. Archive and
-`--verify-data` checks need the passphrase on mitx and aren't set up.
+repo over the internet. They run on mitx as cyl, next to the repo, from
+`config/borgmatic/mitx/`:
+
+- `borg-check.timer`: `borg check` (repository and archives), Sundays 10:00 except the first of the month.
+- `borg-check-data.timer`: `borg check --verify-data`, the first Sunday of the month at 10:00.
+
+Both take the passphrase from `/etc/borg-check/passphrase-env` (root, 0600, a copy of
+`.borg-passphrase-env`), so mitx can decrypt the repo. Both write
+`borg_check{,_data}_last_run_status` to node-exporter's textfile dir there.
 
 Install on mitx:
 
 ```bash
-sudo cp config/borgmatic/mitx/borg-check.* /etc/systemd/system/
-sudo systemctl daemon-reload && sudo systemctl enable --now borg-check.timer
+sudo install -d -m 700 /etc/borg-check
+sudo install -m 600 -o root -g root <copy of .borg-passphrase-env> /etc/borg-check/passphrase-env
+sudo cp config/borgmatic/mitx/borg-check* /etc/systemd/system/
+sudo systemctl daemon-reload && sudo systemctl enable --now borg-check.timer borg-check-data.timer
 ```
 
 ### Installation

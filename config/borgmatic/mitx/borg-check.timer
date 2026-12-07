@@ -1,8 +1,9 @@
 [Unit]
-Description=Weekly local borg repository check
+Description=Weekly borg repo and archives check
 
 [Timer]
-OnCalendar=Sun 10:00
+# skips the first Sunday, borg-check-data covers it
+OnCalendar=Sun *-*-08..31 10:00
 Persistent=true
 
 [Install]

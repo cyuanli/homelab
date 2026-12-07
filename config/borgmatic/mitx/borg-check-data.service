@@ -1,0 +1,14 @@
+[Unit]
+Description=Check the borg repo, archives and all data (decrypts every chunk)
+RequiresMountsFor=/media/archive
+
+[Service]
+Type=oneshot
+User=cyl
+Nice=10
+IOSchedulingClass=idle
+# root-only copy of config/borgmatic/.borg-passphrase-env; systemd reads it before dropping to cyl
+EnvironmentFile=/etc/borg-check/passphrase-env
+# exclusive lock; waits for homelab's nightly run instead of failing
+ExecStart=/usr/bin/borg check --verify-data --lock-wait 7200 /media/archive/borg
+ExecStopPost=+/bin/sh -c 'ok=0; [ "$SERVICE_RESULT" = success ] && ok=1; printf "# TYPE borg_check_data_last_run_status gauge\\nborg_check_data_last_run_status %%s\\n# TYPE borg_check_data_last_run_timestamp_seconds gauge\\nborg_check_data_last_run_timestamp_seconds %%s\\n" $ok $(date +%%s) > /var/lib/node_exporter/textfile_collector/borg-check-data.prom.tmp && mv /var/lib/node_exporter/textfile_collector/borg-check-data.prom.tmp /var/lib/node_exporter/textfile_collector/borg-check-data.prom'
