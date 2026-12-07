@@ -1,0 +1,13 @@
+[Unit]
+Description=Snapshot the OS SSD's unique data onto the SnapRAID pool
+Wants=network-online.target
+After=network-online.target
+RequiresMountsFor=/media/data
+
+[Service]
+Type=oneshot
+Nice=10
+IOSchedulingClass=best-effort
+IOSchedulingPriority=7
+Environment="KUBECONFIG=/etc/rancher/k3s/k3s.yaml"
+ExecStart=/home/cyl/homelab/scripts/backup-ssd-mirror.sh

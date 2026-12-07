@@ -68,8 +68,10 @@ MergerFS: /media/data (unified pool, ~6.8 TB)                  (fsid=2)
 ```
 
 Split by workload: bulk, read-heavy data sits on the MergerFS HDD pool;
-write-heavy caches (Immich thumbnails and encoded video, app configs) sit on the
-OS SSD under `/srv/app-storage`.
+write-heavy app configs and databases sit on the OS SSD under `/srv/app-storage`
+and in local-path PVCs. Immich keeps its thumbnails and encoded video inside the
+library volume on the pool. The SSD has no parity, so `ssd-mirror` snapshots it
+onto the pool nightly (docs/OPERATIONS.md, "SSD mirror").
 
 ## High Availability
 
@@ -83,4 +85,4 @@ OS SSD under `/srv/app-storage`.
 - PostgreSQL databases (no replication)
 - Storage node (NFS server)
 
-Mitigated by: Borgmatic backups, SnapRAID parity, monitoring alerts
+Mitigated by: Borgmatic backups, SnapRAID parity, the nightly SSD mirror, monitoring alerts

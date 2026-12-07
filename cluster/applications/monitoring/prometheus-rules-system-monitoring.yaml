@@ -216,7 +216,7 @@ spec:
         severity: critical
       annotations:
         summary: "Database dump failed for {{ $labels.database }}"
-        description: "Could not dump the {{ $labels.database }} database on {{ $labels.instance }}. The previous dump was kept, so the backup contains a STALE copy of this database. Check: journalctl -u borgmatic.service"
+        description: "Could not dump the {{ $labels.database }} database on {{ $labels.instance }}. The previous dump was kept, so the backup contains a STALE copy of this database. Check: journalctl -u ssd-mirror.service -u borgmatic.service"
 
     # 2 days, not 1: dumps run nightly, but two misses mean the archived dump
     # no longer matches the file trees beside it.
@@ -229,8 +229,7 @@ spec:
         summary: "Database dump for {{ $labels.database }} is stale"
         description: "Newest dump of {{ $labels.database }} on {{ $labels.instance }} is {{ $value | humanizeDuration }} old. Expected daily. Restoring now would roll this database back by that much."
 
-    # Both DBs are hundreds of MB. A tiny dump means pg_dump succeeded against
-    # an empty or half-initialised database and overwrote the good one.
+    # smallest (home-assistant) is ~12 MB. tiny = empty DB overwrote the good dump
     - alert: DatabaseDumpSuspiciouslySmall
       expr: homelab_db_dump_size_bytes < 1048576
       for: 10m
@@ -238,7 +237,25 @@ spec:
         severity: critical
       annotations:
         summary: "Database dump for {{ $labels.database }} is suspiciously small"
-        description: "Dump of {{ $labels.database }} on {{ $labels.instance }} is only {{ $value | humanize1024 }}B. Expected hundreds of MB. The database may be empty or the dump may be incomplete - verify before relying on this backup."
+        description: "Dump of {{ $labels.database }} on {{ $labels.instance }} is only {{ $value | humanize1024 }}B. Expected at least ~10 MB. The database may be empty or the dump may be incomplete - verify before relying on this backup."
+
+    - alert: SsdMirrorFailed
+      expr: homelab_ssd_mirror_success == 0
+      for: 5m
+      labels:
+        severity: critical
+      annotations:
+        summary: "SSD mirror failed on {{ $labels.instance }}"
+        description: "The nightly copy of the OS SSD onto the pool failed; the newest good snapshot is still in /media/data/backups/ssd-mirror. Check: journalctl -u ssd-mirror.service"
+
+    - alert: SsdMirrorStale
+      expr: time() - homelab_ssd_mirror_timestamp_seconds > 172800
+      for: 1h
+      labels:
+        severity: critical
+      annotations:
+        summary: "SSD mirror is {{ $value | humanizeDuration }} old on {{ $labels.instance }}"
+        description: "No complete snapshot of the worn OS SSD in 2 days. Is ssd-mirror.timer enabled? Check: systemctl list-timers ssd-mirror.timer"
 
     # unattended-upgrades never reboots; this is the reminder to do it by hand
     - alert: NodeRebootRequired

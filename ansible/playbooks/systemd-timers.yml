@@ -116,6 +116,8 @@
       loop:
         - ../../config/systemd/snapraid-runner.service
         - ../../config/systemd/snapraid-runner.timer
+        - ../../config/systemd/ssd-mirror.service
+        - ../../config/systemd/ssd-mirror.timer
       notify: Reload systemd
 
     - name: Install smartd lockdown hook
@@ -129,9 +131,11 @@
         name: "{{ item }}"
         enabled: true
         state: started
+        daemon_reload: true
       loop:
         - disk-monitor.timer
         - snapraid-runner.timer
+        - ssd-mirror.timer
 
   handlers:
     - name: Reload systemd

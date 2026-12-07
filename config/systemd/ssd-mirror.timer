@@ -1,0 +1,9 @@
+[Unit]
+Description=Snapshot the OS SSD daily, before the 02:00 SnapRAID sync
+
+[Timer]
+OnCalendar=01:15
+Persistent=true
+
+[Install]
+WantedBy=timers.target

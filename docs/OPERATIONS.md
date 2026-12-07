@@ -178,12 +178,14 @@ Alerts via Prometheus/Alertmanager. See `cluster/applications/monitoring/`.
 
 ### Database dumps
 
-`source_directories` only covers file trees. The Nextcloud and Immich databases
-live in `local-path` PVCs and are captured by `scripts/backup-databases.sh`,
-which runs from borgmatic's `before_backup` hook (after Nextcloud maintenance
-mode is enabled, so its dump is taken while the app is quiesced).
+`source_directories` only covers file trees. The Nextcloud and Immich Postgres
+databases and Home Assistant's MariaDB are captured by
+`scripts/backup-databases.sh`. It runs from borgmatic's `before_backup` hook
+(after Nextcloud maintenance mode is enabled, so that dump is taken while the
+app is quiesced) and, since 2026-12-07, also nightly from `ssd-mirror` (see
+below), so dumps keep coming while borg is down.
 
-It writes `/media/data/db-dumps/{immich,nextcloud}.sql` — one current dump per
+It writes `/media/data/db-dumps/{immich,nextcloud,home-assistant}.sql` — one current dump per
 database, mode `0600` in a `0700` directory. Versioning is borg's job: the
 retention policy above gives 7 daily / 4 weekly / 6 monthly copies. Dumps are
 left uncompressed on purpose, because borg dedupes an uncompressed dump against
@@ -240,8 +242,12 @@ falls back to `/etc/rancher/k3s/k3s.yaml` — the same value `borgmatic.service`
 sets. It therefore only runs on a server node. If the API is unreachable it says
 so explicitly rather than reporting each database as individually missing.
 
-Adding a database means appending one `name|namespace|selector|user|dbname` line
-to the `DATABASES` array in the script.
+Adding a database means appending one `name|namespace|selector|engine|user|dbname`
+line to the `DATABASES` array in the script. Engines are `postgres` and
+`mariadb`. MariaDB dumps run `mariadb-dump --single-transaction` as root with
+`-h127.0.0.1`: the pod's `MARIADB_HOST` env var is `%`, which the client would
+otherwise read as a hostname. They start with `/*M!999999\- enable the sandbox
+mode */`, not `--`.
 
 ### Restoring a database
 
@@ -287,6 +293,61 @@ For Nextcloud, substitute `postgres-0`, user/db `nextcloud`, and scale
 **Neither restore path has been exercised end to end.** Test it before you need
 it: a backup you have never restored is a hypothesis, not a backup.
 
+### SSD mirror
+
+cyl-homelab's OS SSD (Kingston A400) is past its rated writes and, unlike the
+pool, has no parity. `scripts/backup-ssd-mirror.sh` (`ssd-mirror.timer`, 01:15,
+as root) gives everything unique on it a second copy on the SnapRAID pool:
+
+1. Runs `backup-databases.sh`.
+2. rsyncs the sources below into `/media/data/backups/ssd-mirror/<date>/`,
+   with `--link-dest` against the previous day, so unchanged files are hard
+   links. It keeps 7 days, and the directory is `0700` root.
+3. Copies `grafana.db` with `sqlite3 .backup` and checks `PRAGMA integrity_check`.
+
+It finishes before the 02:00 SnapRAID sync, so parity covers each snapshot the
+same night. Metrics: `homelab_ssd_mirror_success` and
+`homelab_ssd_mirror_timestamp_seconds` (`SsdMirrorFailed`, `SsdMirrorStale`).
+A failed run leaves `<date>.partial.failed-<time>` for inspection.
+
+What it protects against: the SSD dying. **Not** against deletion or corruption
+older than 7 days, and not against losing the whole machine (same box, same
+place). That is borg's job.
+
+> ⚠️ **`/media/data/backups/` is not in borg.** Neither the mirror nor the
+> hand-made dumps in there are archived off-box. Borg backs up some of the same
+> data directly from its source, **but not all of it**:
+>
+> | Source on the SSD | In the mirror | In borg |
+> |---|---|---|
+> | `/srv/app-storage/hermes` (minus caches and `library`) | yes | yes |
+> | Nextcloud `config/` (local-path PVC) | yes | yes |
+> | DB dumps (`/media/data/db-dumps`, on the pool) | via the dumps | yes |
+> | rest of `/srv/app-storage`: *arr/Jellyfin/qBittorrent configs, Syncthing, hermes-bridge, openclaw, owntracks, Traefik ACME, Grafana | yes | **no** |
+> | `/var/lib/rancher/k3s/storage` (Nextcloud app, Redis, OwnTracks recorder config) | yes | only Nextcloud `config/` |
+> | `/opt/k3s-storage` (Traefik ACME, stale unbound PVs) | yes | **no** |
+> | etcd snapshots + k3s server token | yes | **no** |
+>
+> So for the "no" rows the mirror is the only copy. To get them off-box, add
+> them to borg's `source_directories`, not `/media/data/backups/`.
+
+Not copied: live database files (Postgres PVCs, `automation/mariadb-data`;
+dumped instead), Prometheus TSDB (`monitoring/prometheus-data`, 11 GB,
+regenerable), Jellyfin cache, qBittorrent incomplete/downloads, Hermes caches.
+Hermes's live `state.db` is copied as-is; its own 02:30 state snapshot (from the
+night before) is the consistent copy.
+
+```bash
+sudo systemctl start ssd-mirror.service      # run now
+journalctl -u ssd-mirror.service -n 50
+sudo ls /media/data/backups/ssd-mirror/
+cat /var/lib/node_exporter/textfile_collector/ssd-mirror.prom
+
+# restore a file or dir: plain copy back, owners are preserved (numeric ids)
+sudo rsync -aH --numeric-ids /media/data/backups/ssd-mirror/<date>/app-storage/media-stack/sonarr-config/ \
+  /srv/app-storage/media-stack/sonarr-config/
+```
+
 ### Node OS updates
 
 `unattended-upgrades` (installed by `packages.yml`) installs Debian security
@@ -327,6 +388,7 @@ kubectl get events -A --field-selector reason=FailedMount | grep -i stale
 | `auto-remediate` | Every 15 min | monitoring | Restart services on alerts |
 | `claude-investigate` | Every 15 min | cyl-homelab | Claude Code investigates new alerts, reports to Discord |
 | `hermes-inbox` | Every 5 min | cyl-homelab | Claude Code answers messages Hermes leaves in its inbox |
+| `ssd-mirror` | Daily 1:15 AM | storage | DB dumps + snapshots of the OS SSD onto the pool, before the SnapRAID sync |
 | `borgmatic` | Daily 3 AM | backup | Backups |
 | `reboot-required-metric` | Hourly | all | Exports `node_reboot_required` for the `NodeRebootRequired` alert |
 
@@ -345,7 +407,7 @@ cd ansible
 ansible-playbook playbooks/systemd-timers.yml --ask-become-pass
 ```
 
-This deploys disk-monitor + snapraid-runner to storage nodes, auto-remediate to monitoring nodes,
+This deploys disk-monitor, snapraid-runner and ssd-mirror to storage nodes, auto-remediate to monitoring nodes,
 claude-investigate + hermes-inbox to cyl-homelab, and reboot-required-metric to every node.
 
 ### Headless Claude runs

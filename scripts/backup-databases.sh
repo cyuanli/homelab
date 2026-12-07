@@ -22,11 +22,19 @@ if [[ -z "${KUBECONFIG:-}" && -r /etc/rancher/k3s/k3s.yaml ]]; then
     export KUBECONFIG=/etc/rancher/k3s/k3s.yaml
 fi
 
-# name|namespace|pod selector|postgres user|database name
+# name|namespace|pod selector|engine|user|database name
 DATABASES=(
-    "immich|cloud|app=immich-postgres|immich|immich"
-    "nextcloud|cloud|app=postgres|nextcloud|nextcloud"
+    "immich|cloud|app=immich-postgres|postgres|immich|immich"
+    "nextcloud|cloud|app=postgres|postgres|nextcloud|nextcloud"
+    "home-assistant|automation|app=mariadb-home-assistant|mariadb|root|homeassistant"
 )
+
+# MARIADB_HOST in the pod is '%', which the client would read as a hostname
+PG_DUMP='pg_dump --clean --if-exists --username="$1" --dbname="$2"'
+PG_DONE='PostgreSQL database dump complete'
+MARIADB_DUMP='mariadb-dump -h127.0.0.1 --single-transaction --quick --routines --events --add-drop-database --user="$1" --password="$MARIADB_ROOT_PASSWORD" --databases "$2"'
+MARIADB_DONE='-- Dump completed on'
+
 
 # Grouped per family, not per database: node_exporter drops the whole file if
 # samples of a family are interleaved.
@@ -77,7 +85,7 @@ record() {
 }
 
 dump_database() {
-    local name="$1" namespace="$2" selector="$3" user="$4" dbname="$5"
+    local name="$1" namespace="$2" selector="$3" engine="$4" user="$5" dbname="$6"
     local target="$DUMP_DIR/${name}.sql"
     local partial="${target}.part"
 
@@ -95,21 +103,28 @@ dump_database() {
         return 1
     fi
 
+    local dump_cmd done_marker
+    case "$engine" in
+        postgres) dump_cmd="$PG_DUMP" done_marker="$PG_DONE" ;;
+        mariadb) dump_cmd="$MARIADB_DUMP" done_marker="$MARIADB_DONE" ;;
+        *) log_error "Unknown engine '$engine' for '$name'"; record "$name" 0; return 1 ;;
+    esac
+
     local err attempt meta remote size sum
     err="$(mktemp)"
 
     for attempt in 1 2 3; do
         meta="$(kubectl exec -n "$namespace" "$pod" -- sh -c '
             f=$(mktemp /tmp/db-dump.XXXXXX) || exit 1
-            if ! pg_dump --clean --if-exists --username="$1" --dbname="$2" >"$f" 2>"$f.err"; then
+            if ! eval "$3" >"$f" 2>"$f.err"; then
                 head -c 200 "$f.err" >&2; rm -f "$f" "$f.err"; exit 2
             fi
             rm -f "$f.err"
-            if ! tail -n 5 "$f" | grep -q "PostgreSQL database dump complete"; then
-                echo "pg_dump output incomplete" >&2; rm -f "$f"; exit 3
+            if ! tail -n 5 "$f" | grep -qF -- "$4"; then
+                echo "dump output incomplete" >&2; rm -f "$f"; exit 3
             fi
             echo "DUMPMETA $f $(stat -c %s "$f") $(sha256sum "$f" | cut -d" " -f1)"
-        ' sh "$user" "$dbname" 2>"$err" | grep '^DUMPMETA ')"
+        ' sh "$user" "$dbname" "$dump_cmd" "$done_marker" 2>"$err" | grep '^DUMPMETA ')"
 
         if [[ -z "$meta" ]]; then
             log_warning "In-pod pg_dump failed for '$name' attempt $attempt/3: $(grep -v '^nvidia driver' "$err" | head -c 200)"
@@ -119,7 +134,7 @@ dump_database() {
                 log_warning "Copy of '$name' stalled at $(stat -c %s "$partial") of $size bytes, attempt $attempt/3"
             elif [[ "$(sha256sum "$partial" | cut -d' ' -f1)" != "$sum" ]]; then
                 log_warning "Checksum mismatch for '$name', attempt $attempt/3"
-            elif [[ "$(head -c 2 "$partial")" != "--" ]]; then
+            elif [[ "$(head -c 2 "$partial")" != "--" && "$(head -c 2 "$partial")" != "/*" ]]; then
                 log_warning "Dump for '$name' does not start with a SQL comment, attempt $attempt/3"
             else
                 kubectl exec -n "$namespace" "$pod" -- rm -f "$remote" >/dev/null 2>&1
@@ -197,7 +212,7 @@ main() {
 
     local failed=0
     for entry in "${DATABASES[@]}"; do
-        IFS='|' read -r name namespace selector user dbname <<< "$entry"
+        IFS='|' read -r name namespace selector engine user dbname <<< "$entry"
 
         # Record the failure for alerting, skip the doomed kubectl calls that
         # would bury the real cause under klog output.
@@ -208,7 +223,7 @@ main() {
             continue
         fi
 
-        dump_database "$name" "$namespace" "$selector" "$user" "$dbname" || failed=$((failed + 1))
+        dump_database "$name" "$namespace" "$selector" "$engine" "$user" "$dbname" || failed=$((failed + 1))
     done
 
     local content=""

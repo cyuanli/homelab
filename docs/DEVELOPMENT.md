@@ -101,7 +101,8 @@ Shell scripts in `scripts/` handle app deployment and day-to-day management:
 | `hermes-inbox.sh` | Answers messages Hermes leaves in its inbox with read-only Claude Code (run by `hermes-inbox.timer`) |
 | `hermes-reply.sh` | Sends one peer dm to Hermes and prints the reply (the inbox run's only tool) |
 | `backup-notify.sh` | Borgmatic notification hook |
-| `backup-databases.sh` | Dumps the Nextcloud + Immich Postgres DBs (borgmatic `before_backup` hook) |
+| `backup-databases.sh` | Dumps the Nextcloud + Immich Postgres and Home Assistant MariaDB DBs (borgmatic `before_backup` hook and `ssd-mirror`) |
+| `backup-ssd-mirror.sh` | Nightly hard-linked snapshots of the OS SSD's unique data onto the pool (run by `ssd-mirror.timer`) |
 | `check-drift.sh` | Per-object diff of `cluster/` and Helm values against the live cluster |
 | `snapraid-notify.sh` | SnapRAID metrics export |
 | `50-tailscale-udp-gro` | NetworkManager dispatcher hook, tunes UDP GRO for Tailscale |
