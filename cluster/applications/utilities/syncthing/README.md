@@ -12,3 +12,6 @@ pod can run on any node. `.stignore` skips `.git` and `.obsidian/workspace*`.
 
 The `git-sidecar` container commits and pushes `/data` to GitHub every hour (remote in
 `secrets.yaml`, see the template). The `git-init` init container clones it into an empty volume.
+
+The pod runs as uid/gid 1000. The export is `no_root_squash` and fsGroup does nothing on NFS, so
+files written as root stay root-owned and break the hourly commit; `chown -R 1000:1000` them.

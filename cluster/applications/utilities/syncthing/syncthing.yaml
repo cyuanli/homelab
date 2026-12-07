@@ -23,6 +23,9 @@ spec:
       initContainers:
         - name: git-init
           image: alpine/git:2.54.1
+          env:
+            - name: HOME
+              value: /tmp
           envFrom:
             - secretRef:
                 name: syncthing-git
@@ -81,6 +84,9 @@ spec:
 
         - name: git-sidecar
           image: alpine/git:2.54.1
+          env:
+            - name: HOME
+              value: /tmp
           envFrom:
             - secretRef:
                 name: syncthing-git

@@ -18,4 +18,4 @@ labels:
 
 images:
   - name: traefik/whoami
-    newTag: latest
+    newTag: v1.12.0
