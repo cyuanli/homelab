@@ -12,7 +12,11 @@ Immich is a high-performance self-hosted photo and video management solution, si
 
 ## Architecture
 
-- **Database**: PostgreSQL 16 with pgvecto-rs extension (for ML features)
+- **Database**: PostgreSQL 16 with VectorChord + pgvector
+  (`ghcr.io/immich-app/postgres:16-vectorchord0.4.3`). Migrated from pgvecto.rs
+  on 2026-12-07; Immich v3 no longer supports pgvecto.rs. A dump taken before
+  that date only restores into an image that still has pgvecto.rs, e.g.
+  `ghcr.io/immich-app/postgres:16-vectorchord0.4.3-pgvectors0.2.0`.
 - **Cache**: Redis 7.2
 - **Storage**: a single NFS volume on the mergerFS pool — see below
 - **Deployment**: Helm chart from official Immich repository

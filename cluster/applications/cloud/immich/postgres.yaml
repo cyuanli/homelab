@@ -19,7 +19,7 @@ spec:
     spec:
       containers:
       - name: postgres
-        image: tensorchord/pgvecto-rs:pg16-v0.2.0
+        image: ghcr.io/immich-app/postgres:16-vectorchord0.4.3
         env:
         - name: POSTGRES_DB
           value: immich
@@ -60,7 +60,7 @@ spec:
             memory: 256Mi
           limits:
             cpu: 1000m
-            memory: 1Gi
+            memory: 2Gi
   volumeClaimTemplates:
   # local-path, NOT nfs-direct like every other Immich volume. Postgres on NFS
   # corrupts silently after a network blip, no error at startup.
