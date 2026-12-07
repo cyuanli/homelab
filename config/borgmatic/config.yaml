@@ -6,25 +6,11 @@ source_directories:
   - /media/data/db-dumps
   # holds secret/passwordsalt; the DB dump is useless without it
   - /var/lib/rancher/k3s/storage/pvc-730eb40f-7c37-400f-99d5-449d30b52899_cloud_nextcloud-data/config
-  - /srv/app-storage/hermes
-
-# Hermes caches, models, reinstallable tools, rebuildable indexes, core dumps and library
-exclude_patterns:
-  - /srv/app-storage/hermes/installs
-  - /srv/app-storage/hermes/stt
-  - /srv/app-storage/hermes/cache
-  - /srv/app-storage/hermes/.cache
-  - /srv/app-storage/hermes/.local
-  - /srv/app-storage/hermes/.npm
-  - /srv/app-storage/hermes/home/.cache
-  - /srv/app-storage/hermes/home/.npm
-  - /srv/app-storage/hermes/syncthing/index-v2
-  - /srv/app-storage/hermes/index/models
-  - /srv/app-storage/hermes/library
-  - /srv/app-storage/hermes/core.*
+  # copied from cyl-optiplex9020 by the hermes-backup CronJob, caches already excluded
+  - /media/data/hermes
 
 repositories:
-  - path: ssh://cyl-optiplex9020/media/archive/borg
+  - path: ssh://cyl-mitx/media/archive/borg
 
 # BORG_PASSPHRASE comes from borgmatic.service.
 compression: zstd
@@ -33,11 +19,9 @@ keep_daily: 7
 keep_weekly: 4
 keep_monthly: 6
 
-checks:
-  - name: repository
-  - name: archives
-  - name: data
-    frequency: 1 month
+# run on cyl-mitx next to the repo, see config/borgmatic/mitx/
+skip_actions:
+  - check
 
 before_backup:
   - kubectl exec -n cloud deployment/nextcloud -- su -s /bin/bash www-data -c "php /var/www/html/occ maintenance:mode --on"

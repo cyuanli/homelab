@@ -1023,14 +1023,14 @@ spec:
 >
 > | PVC | Node | Reclaim |
 > |-----|------|---------|
-> | `postgres-data-immich-postgres-0` | `cyl-aspiree17` | `Delete` |
-> | `postgres-data-postgres-0` (Nextcloud) | `cyl-homelab` | `Delete` |
+> | `postgres-data-immich-postgres-0` | `cyl-aspiree17` | `Retain` |
+> | `postgres-data-postgres-0` (Nextcloud) | `cyl-homelab` | `Retain` |
 >
 > Two consequences worth knowing before touching either: a `local-path` PV is
 > pinned by `nodeAffinity` to the node that first bound it, so the app is down
 > whenever that node is (Immich, 2026-08-22) and the pod **cannot** be
-> rescheduled to fix it; and reclaim policy `Delete` means deleting the PVC
-> destroys the database permanently. The nightly dump
+> rescheduled to fix it; and new `local-path` PVs default to `Delete`, which destroys the data with
+> the PVC. Both of these are `Retain`, set live, not in the repo; check any new one. The nightly dump
 > (`scripts/backup-databases.sh`) is the only other copy.
 
 **That's it!** No need to create additional bind mounts or export entries. The `/exports/media` bind mount already provides access to all subdirectories under `/media/data/`. Verified 2026-08-21: with only `fsid=0/1/2` exported (no dedicated `fsid=3`), a client mounting the plain `/media` export can read `nextcloud/` inside it — so Nextcloud needs no export of its own.

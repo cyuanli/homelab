@@ -9,14 +9,15 @@ Hermes state (config, memories, skills, plugin, `claude` binary and login, Matri
 `/srv/app-storage/hermes` on `cyl-optiplex9020` (moved off cyl-homelab on 2026-12-07; its SQLite
 databases rule out NFS). The Proton Bridge login is in `/srv/app-storage/hermes-bridge` next to it.
 Both are copied nightly onto the pool by `ssd-mirror` over SSH (see docs/OPERATIONS.md, "SSD
-mirror"). Borg doesn't cover them yet: borgmatic runs on cyl-homelab and its Hermes source still
-points at the old local path.
+mirror"). For borg, the `hermes-backup` CronJob (02:40, on the same node, like OwnTracks')
+rsyncs `hermes/` minus caches to the pool at `/media/data/hermes/hermes` (PV `hermes-backups`),
+which is a borg source. The bridge login is only in the mirror.
 
 ## Backup and restore
 
 A Hermes cron job ("State snapshot", 02:30, keeps 7) writes consistent copies of `state.db`,
 `kanban.db`, `projects.db`, `response_store.db` and `cron/executions.db` to
-`/opt/data/state-snapshots/`. It must finish before borgmatic starts at 03:00. Borg also picks up
+`/opt/data/state-snapshots/`. It must finish before the `hermes-backup` CronJob at 02:40. Borg also picks up
 the live `*.db` files, but those copies may be torn; restore from the snapshots instead.
 
 Copied live only, accepted: `platforms/matrix/store/crypto.db` (on breakage, new token, see
@@ -24,7 +25,8 @@ below), `index/index.db` (rebuildable), `runs_idempotency.db`, `cron/deliveries.
 `cron/notepad.db`. Hermes's weekly reflection flags new `.db` files outside the snapshots.
 
 Restore: copy `hermes/` back from `/media/data/backups/ssd-mirror/<date>/` on cyl-homelab (or
-`borgmatic extract` for archives from before the move) onto cyl-optiplex9020, as uid 10000, then
+the pool copy `/media/data/hermes/hermes`, or `borgmatic extract --path media/data/hermes/hermes`,
+or `--path srv/app-storage/hermes` for archives before 2026-12-08) onto cyl-optiplex9020, as uid 10000, then
 `/snapshot restore <name>` in Hermes. Don't schedule `hermes backup`: its ~3.4 GB zip
 doesn't dedupe in borg.
 
@@ -143,7 +145,7 @@ mounts only this subfolder, so moving the vault means changing its mount and its
 path together. The sidecar runs as uid 10000
 so the files belong to hermes, and peers only with `utilities/syncthing` through the
 `hermes-syncthing` Service (global/local discovery, relays and NAT off). Edits arrive on the
-other side in ~15s. The vault is backed up by borgmatic with the rest of `/opt/data`, plus hourly
+other side in ~15s. The vault is backed up by borg with the rest of `/opt/data`, plus hourly
 git commits on the Syncthing side.
 
 Sidecar config and identity live in `/opt/data/syncthing` (device `L5SNWSI-…`, name `hermes`).
@@ -162,7 +164,7 @@ events for writes made on `cyl-homelab` and only sees them at the hourly rescan.
 Official Proton `.deb` on stock Debian, installed at every container start and checked against
 `BRIDGE_SHA256` (verified against Proton's signing key `D51E64D3E63EDC3EEF7864CEE2C75D68E6234B07`).
 Listens on `127.0.0.1:1143` (IMAP) / `:1025` (SMTP) inside the pod only. Its vault and keyring live
-in `/srv/app-storage/hermes-bridge`, which Hermes doesn't mount and borg doesn't back up (re-login
+in `/srv/app-storage/hermes-bridge`, which Hermes doesn't mount and borg doesn't back up nor does `hermes-backup` (re-login
 instead). Hermes reads mail with the bundled `himalaya` skill and is told not to send or modify;
 nothing enforces that.
 

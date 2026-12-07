@@ -5,6 +5,8 @@ resources:
   - namespace.yaml
   - secrets.yaml
   - hermes.yaml
+  - backup-storage.yaml
+  - backup-cronjob.yaml
 
 namespace: ai
 

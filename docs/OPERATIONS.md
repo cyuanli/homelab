@@ -149,7 +149,24 @@ flannel-iface on `tailscale0`), and `k3s_extra_args` (e.g.
 
 ## Backups (Borgmatic)
 
-Automated backups using borgmatic with systemd timer (daily at 3:00 AM).
+Automated backups using borgmatic with systemd timer (daily at 3:00 AM). It runs on
+cyl-homelab and writes to the repo on cyl-mitx (`ssh://cyl-mitx/media/archive/borg`, USB disk
+UUID `bd394ab0-…` mounted at `/media/archive`, over Tailscale). Root's
+`/root/.ssh/config` maps `cyl-mitx` to `cyl@100.73.184.67` with `/root/.ssh/id_borg`. On mitx
+that key is limited to `command="borg serve --restrict-to-path /media/archive/borg",restrict`.
+
+Checks don't run on homelab (`skip_actions: [check]`): through borg they would read the
+repo over the internet. `config/borgmatic/mitx/borg-check.{service,timer}` run
+`borg check --repository-only` on mitx every Sunday at 10:00 as cyl, without the passphrase,
+and write `borg_check_last_run_status` to node-exporter's textfile dir there. Archive and
+`--verify-data` checks need the passphrase on mitx and aren't set up.
+
+Install on mitx:
+
+```bash
+sudo cp config/borgmatic/mitx/borg-check.* /etc/systemd/system/
+sudo systemctl daemon-reload && sudo systemctl enable --now borg-check.timer
+```
 
 ### Installation
 
@@ -339,7 +356,7 @@ place). That is borg's job.
 >
 > | Source on the SSD | In the mirror | In borg |
 > |---|---|---|
-> | Hermes: `/srv/app-storage/hermes` (minus caches and `library`) **on cyl-optiplex9020** | yes, over SSH | **no** until borg is reconfigured |
+> | Hermes: `/srv/app-storage/hermes` (minus caches and `library`) **on cyl-optiplex9020** | yes, over SSH | yes, via the `hermes-backup` CronJob's pool copy `/media/data/hermes` |
 > | Nextcloud `config/` (local-path PVC) | yes | yes |
 > | DB dumps (`/media/data/db-dumps`, on the pool) | via the dumps | yes |
 > | rest of `/srv/app-storage`: *arr/Jellyfin/qBittorrent configs, Syncthing, openclaw, owntracks, Traefik ACME, Grafana | yes | **no** |

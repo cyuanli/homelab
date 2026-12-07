@@ -50,7 +50,7 @@ EXCLUDES=(
     /hermes-bridge
 )
 
-# match borgmatic's Hermes excludes
+# match the hermes-backup CronJob's excludes
 REMOTE_EXCLUDES=(
     /hermes/installs
     /hermes/stt
