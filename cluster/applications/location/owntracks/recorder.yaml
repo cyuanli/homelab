@@ -18,7 +18,7 @@ spec:
     spec:
       containers:
       - name: recorder
-        image: owntracks/recorder:latest
+        image: owntracks/recorder:1.0.7
         env:
         - name: OTR_PORT
           value: "0"

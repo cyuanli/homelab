@@ -22,7 +22,7 @@ spec:
         kubernetes.io/hostname: cyl-homelab
       containers:
       - name: hermes
-        image: nousresearch/hermes-agent:latest
+        image: nousresearch/hermes-agent:v0.23.6
         args: ["gateway", "run"]
         env:
         - name: CLAUDE_CONFIG_DIR

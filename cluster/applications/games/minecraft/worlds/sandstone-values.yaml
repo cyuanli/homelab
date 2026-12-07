@@ -1,3 +1,7 @@
+# Pinned: pullPolicy Always would otherwise pull a new launcher on every restart
+image:
+  tag: "java25@sha256:34d096decd5ae963ea0d540648b9b9b1254272bf53d2f22e8f8edb277b53adfd"
+
 # Idled deliberately. Drop this and the chart default (1) makes any
 # `helm upgrade` silently restart the world.
 replicaCount: 0

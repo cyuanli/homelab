@@ -26,7 +26,7 @@ spec:
 
           containers:
           - name: backup
-            image: alpine:latest
+            image: alpine:3.25.0
             command:
             - /bin/sh
             - -c
