@@ -1,7 +1,8 @@
-# Recreate: the config lock file lives on shared storage.
 controller:
   type: Deployment
-  strategy: Recreate
+
+# Recreate: the config lock file lives on shared storage.
+deploymentStrategy: Recreate
 
 image:
   repository: ghcr.io/home-assistant/home-assistant

@@ -143,7 +143,9 @@ kubectl apply -k cluster/applications/automation/
 
 # Home Assistant itself is a Helm release on top of the above
 helm repo add pajikos http://pajikos.github.io/home-assistant-helm-chart/
-helm upgrade --install home-assistant pajikos/home-assistant -n automation \
+# The chart's appVersion is the HA version: pin it, and read every release's
+# backward-incompatible changes before bumping
+helm upgrade --install home-assistant pajikos/home-assistant --version 0.3.93 -n automation \
   -f cluster/applications/automation/home-assistant/values.yaml
 
 # Monitoring

@@ -301,6 +301,17 @@ time and wait for it to be Ready before the next. On the GNOME nodes a plain
 sudo systemctl start reboot.target --job-mode=replace-irreversibly
 ```
 
+**After rebooting cyl-homelab (the NFS server)**, pods on *other* nodes that
+mount a subdirectory of the `/media` export can be left with a stale file
+handle. On 2026-12-06 that hit Home Assistant (`/media/home-assistant/config`,
+silently unable to save anything for 11 hours) and qBittorrent
+(`/media/downloads`). Pods mounting `/media` itself or anything under
+`/configs` survived. Restart the affected pods; find them with:
+
+```bash
+kubectl get events -A --field-selector reason=FailedMount | grep -i stale
+```
+
 ## Scheduled Tasks (Systemd Timers)
 
 | Timer | Schedule | Node Group | Purpose |
