@@ -6,8 +6,11 @@ Claude subscription via the official
 plugin (shells out to the `claude` CLI). Experimental; may stop working if Anthropic changes policy.
 
 Hermes state (config, memories, skills, plugin, `claude` binary and login, Matrix crypto store) lives in
-`/srv/app-storage/hermes` on `cyl-homelab`, backed up by borgmatic (caches and reinstallable
-tools excluded, see `config/borgmatic/config.yaml`).
+`/srv/app-storage/hermes` on `cyl-optiplex9020` (moved off cyl-homelab on 2026-12-07; its SQLite
+databases rule out NFS). The Proton Bridge login is in `/srv/app-storage/hermes-bridge` next to it.
+Both are copied nightly onto the pool by `ssd-mirror` over SSH (see docs/OPERATIONS.md, "SSD
+mirror"). Borg doesn't cover them yet: borgmatic runs on cyl-homelab and its Hermes source still
+points at the old local path.
 
 ## Backup and restore
 
@@ -20,7 +23,8 @@ Copied live only, accepted: `platforms/matrix/store/crypto.db` (on breakage, new
 below), `index/index.db` (rebuildable), `runs_idempotency.db`, `cron/deliveries.db`,
 `cron/notepad.db`. Hermes's weekly reflection flags new `.db` files outside the snapshots.
 
-Restore: `borgmatic extract` `srv/app-storage/hermes`, copy files back as uid 10000, then
+Restore: copy `hermes/` back from `/media/data/backups/ssd-mirror/<date>/` on cyl-homelab (or
+`borgmatic extract` for archives from before the move) onto cyl-optiplex9020, as uid 10000, then
 `/snapshot restore <name>` in Hermes. Don't schedule `hermes backup`: its ~3.4 GB zip
 doesn't dedupe in borg.
 

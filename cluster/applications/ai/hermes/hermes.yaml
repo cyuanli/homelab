@@ -19,7 +19,11 @@ spec:
     spec:
       automountServiceAccountToken: false
       nodeSelector:
-        kubernetes.io/hostname: cyl-homelab
+        kubernetes.io/hostname: cyl-optiplex9020
+      tolerations:
+      - key: workload
+        value: essential-only
+        effect: NoSchedule
       containers:
       - name: hermes
         image: nousresearch/hermes-agent:v0.23.6
