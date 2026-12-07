@@ -156,8 +156,9 @@ kubectl logs -n cloud deploy/immich-redis
 ### Backup
 
 Important data to backup:
-- PostgreSQL database: `immich-postgres-0` PVC (local-path storage, reclaim
-  policy `Delete` — deleting the PVC destroys it permanently)
+- PostgreSQL database: PVC `postgres-data-immich-postgres-0` (local-path on
+  cyl-aspiree17). Its PV was switched to reclaim policy `Retain` on 2026-12-07;
+  local-path's default `Delete` would destroy the data with the PVC.
 - Everything else: `/media/data/immich/library` (one tree, see Storage Setup).
   The irreplaceable parts are `library/` and `upload/`; `thumbs/` and
   `encoded-video/` are regenerable but cost hours of CPU to rebuild.
