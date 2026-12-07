@@ -39,3 +39,42 @@
         - tailscale_status.rc != 0
       changed_when: true
       no_log: true
+
+# tailscaled advertises flannel.1/cni0 addresses as endpoints. Once flannel runs over tailscale0
+# that loops (tailscale/tailscale#22689, no exclusion option upstream), so it may not send there.
+- name: Keep tailscaled off the pod network
+  hosts: all
+  become: true
+  serial: 1
+  tasks:
+    - name: Create tailscaled drop-in directory
+      ansible.builtin.file:
+        path: /etc/systemd/system/tailscaled.service.d
+        state: directory
+        mode: "0755"
+
+    - name: Install tailscaled drop-in
+      ansible.builtin.copy:
+        dest: /etc/systemd/system/tailscaled.service.d/no-pod-network.conf
+        content: |
+          [Service]
+          IPAddressDeny=10.42.0.0/16
+        mode: "0644"
+      register: tailscaled_dropin
+
+    # one node at a time: the VPS reaches the servers over Tailscale
+    - name: Restart tailscaled
+      when: tailscaled_dropin.changed
+      ansible.builtin.systemd:
+        name: tailscaled
+        state: restarted
+        daemon_reload: true
+
+    - name: Wait for Tailscale to be connected
+      when: tailscaled_dropin.changed
+      ansible.builtin.command: tailscale status --peers=false
+      register: ts_up
+      until: ts_up.rc == 0
+      retries: 15
+      delay: 2
+      changed_when: false

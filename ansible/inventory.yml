@@ -44,6 +44,8 @@ all:
           kubelet_kube_reserved_cpu: "500m"
           kubelet_kube_reserved_memory: "500Mi"
         cyl-xps13:
+          # pod traffic over Tailscale (test 2026-12-08), node-ip stays on the LAN
+          k3s_flannel_tailscale: true
           kubelet_system_reserved_cpu: "500m"
           kubelet_system_reserved_memory: "1.5Gi"
           kubelet_kube_reserved_cpu: "500m"
