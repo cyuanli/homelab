@@ -2,13 +2,10 @@
 
 Immich is a high-performance self-hosted photo and video management solution, similar to Google Photos.
 
-> ⚠️ **Current state (checked 2026-08-21):** the Helm release is in `failed`
-> status at revision 21 (chart `immich-0.10.3`, app `v2.0.0`, last touched
-> 2025-12-09) even though `immich-server`, `immich-machine-learning` and
-> `immich-redis` are all running 1/1. A failed release blocks nothing today but
-> will complicate the next `helm upgrade`. Inspect with
-> `helm status immich -n cloud` and `helm history immich -n cloud` before
-> upgrading; a `helm rollback` to the last good revision may be needed first.
+Running **v3.4.2** on chart `immich-0.13.4` (upgraded from v2.3.1 on
+2026-12-07, 63 migrations, no errors; pre-upgrade dump
+`/media/data/backups/immich-pre-v3-20261207.sql`). Immich does not support
+downgrades: rolling back means restoring a dump.
 
 ## Architecture
 
@@ -103,10 +100,9 @@ the Immich application itself.
 
 2. **Deploy Immich via Helm**:
    ```bash
-   helm repo add immich https://immich-app.github.io/immich-charts
-   helm repo update
-
-   helm upgrade --install immich immich/immich \
+   # The HTTP chart repo is gone; the chart is published as OCI
+   helm upgrade --install immich oci://ghcr.io/immich-app/immich-charts/immich \
+       --version 0.13.4 \
        --namespace cloud \
        --values cluster/applications/cloud/immich/values.yaml \
        --wait
@@ -133,7 +129,7 @@ namespace. To disable it and reclaim the resources, set `enabled: false` and
 upgrade the release:
 
 ```bash
-helm upgrade immich immich/immich \
+helm upgrade immich oci://ghcr.io/immich-app/immich-charts/immich --version 0.13.4 \
     --namespace cloud \
     --values cluster/applications/cloud/immich/values.yaml
 ```
@@ -168,13 +164,25 @@ Important data to backup:
 
 ### Upgrade
 
-Update to the latest Immich version:
+The chart does not track Immich releases: bump `tag` in `values.yaml`, read
+every release note in between, then:
+
 ```bash
-helm repo update
-helm upgrade immich immich/immich \
+# 1. Stop the server so no old pod runs against a migrating schema
+kubectl -n cloud scale deploy/immich-server --replicas=0
+# 2. Fresh dump (see scripts/backup-databases.sh for a copy-out that survives
+#    the nvidia notice aspiree17 prepends to kubectl exec stdout)
+# 3. Dry run, then upgrade (sets replicas back to 1)
+helm upgrade immich oci://ghcr.io/immich-app/immich-charts/immich --version <chart> \
     --namespace cloud \
-    --values cluster/applications/cloud/immich/values.yaml
+    --values cluster/applications/cloud/immich/values.yaml --dry-run=server
+helm upgrade immich oci://ghcr.io/immich-app/immich-charts/immich --version <chart> \
+    --namespace cloud \
+    --values cluster/applications/cloud/immich/values.yaml --wait --timeout 9m
 ```
+
+Chart 0.13+ validates values against a schema: `helm lint` on the pulled chart
+with these values catches rejected keys before the upgrade.
 
 ## Troubleshooting
 
