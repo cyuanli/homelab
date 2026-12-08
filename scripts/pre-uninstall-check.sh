@@ -33,7 +33,7 @@ log_step "Pre-uninstall check: $node"
 
 if kubectl get node "$node" >/dev/null 2>&1; then
     if [[ "$(kubectl get node "$node" -o jsonpath='{.spec.unschedulable}')" != "true" ]]; then
-        fail "Node is not cordoned. Run: scripts/manage-nodes.sh drain $node"
+        fail "Node is not cordoned. Run: kubectl drain $node --ignore-daemonsets --delete-emptydir-data"
     fi
     pods=$(kubectl get pods -A --field-selector "spec.nodeName=$node,status.phase=Running" \
         -o jsonpath='{range .items[*]}{.metadata.namespace}/{.metadata.name} {.metadata.ownerReferences[0].kind}{"\n"}{end}' \

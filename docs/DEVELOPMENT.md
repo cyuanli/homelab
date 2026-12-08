@@ -95,8 +95,8 @@ Shell scripts in `scripts/` handle day-to-day management (Flux deploys the apps)
 
 | Script | Purpose |
 |--------|---------|
-| `homelab.sh` | Main CLI orchestrator |
-| `manage-nodes.sh` | Cluster node management |
+| `check-alerts.sh` | Firing alerts from Alertmanager |
+| `pre-uninstall-check.sh` | Safety checks before uninstalling k3s on a node |
 | `monitor-storage.sh` | SnapRAID disk health + server-side NFS export checks (run by `disk-monitor.timer`) |
 | `auto-remediate.sh` | Restarts deployments on `ServiceDown` alerts (run by `auto-remediate.timer`) |
 | `claude-investigate.sh` | Runs Claude Code read-only on new alerts, posts the report to Discord (run by `claude-investigate.timer`) |
@@ -123,11 +123,7 @@ log_success "Done"
 log_warning "Warning"
 log_error "Error"
 log_step "Section heading"
-
-load_config              # Loads nodes/$(hostname)/config.env.local; exits if absent
-check_not_root           # Refuse to run as root
-wait_for_deployment <ns> <name>
-wait_for_namespace_ready <ns>
+command_exists <cmd>
 ```
 
 ## Testing Changes

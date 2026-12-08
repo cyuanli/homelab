@@ -3,7 +3,8 @@
 ## Daily Commands
 
 ```bash
-./scripts/homelab.sh status      # Cluster health
+./scripts/check-alerts.sh        # Firing alerts
+flux get kustomizations          # Deploy state
 kubectl get pods -A              # All pods
 kubectl logs -n <ns> deployment/<svc> --tail=50  # Service logs
 ```
@@ -57,10 +58,7 @@ To just restart a pod, delete it: `kubectl delete pod -n <ns> <pod>`.
 ## Node Management
 
 ```bash
-# Add new node
-./scripts/manage-nodes.sh add <hostname> --role server  # or agent
-
-# Add to ansible/inventory.yml, then run Ansible playbooks including k3s.yml (see INSTALLATION.md)
+# Add a node: add it to ansible/inventory.yml, run site.yml --limit <node> (see INSTALLATION.md)
 
 # Drain node for maintenance
 kubectl drain <node> --ignore-daemonsets --delete-emptydir-data
@@ -68,8 +66,7 @@ kubectl drain <node> --ignore-daemonsets --delete-emptydir-data
 # Return to service
 kubectl uncordon <node>
 
-# Remove a node (keeps nodes/<hostname>/ unless --purge)
-./scripts/manage-nodes.sh remove <hostname>
+# Remove a node: see "Uninstalling k3s on a node" below
 ```
 
 ### Etcd snapshots
@@ -90,14 +87,14 @@ Never run `k3s-uninstall.sh` / `k3s-agent-uninstall.sh` straight away. It
 deletes NAS data as root, because the exports use `no_root_squash`. DaemonSet
 pods (Traefik mounts NFS) keep their mounts after a drain.
 
-1. `./scripts/manage-nodes.sh drain <node>`
+1. `kubectl drain <node> --ignore-daemonsets --delete-emptydir-data`
 2. Back up anything in `/opt/local-path-provisioner` on the node (uninstall
    does not touch it, but local-path PVs use reclaim policy Delete)
 3. On the node: `sudo systemctl stop k3s` (or `k3s-agent`), then
    `sudo /usr/local/bin/k3s-killall.sh` (unmounts pod volumes)
-4. For etcd servers: `./scripts/manage-nodes.sh remove <node>`. Deleting the
-   Node object makes k3s remove the etcd member. The script refuses if fewer
-   than 3 members, or an even number, would remain.
+4. For etcd servers: `kubectl delete node <node>`, which makes k3s remove the
+   etcd member. First check `kubectl get nodes -l node-role.kubernetes.io/etcd=true`:
+   the others must be Ready and leave an odd number, at least 3.
 5. `./scripts/pre-uninstall-check.sh <node> --local-path-backed-up` must pass
 6. On the node: run the uninstall script
 7. `k3s-killall.sh` runs `tailscale set --advertise-routes=`. Check

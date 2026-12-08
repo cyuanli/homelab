@@ -12,8 +12,6 @@ source "$SCRIPT_DIR/utils/metrics.sh"
 SERVICE_RESULT="${1:-unknown}"
 HOSTNAME="$(hostname)"
 
-load_config
-
 export_borgmatic_metrics() {
     local status="$1"
     local timestamp=$(get_timestamp)

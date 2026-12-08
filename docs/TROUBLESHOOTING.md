@@ -3,7 +3,8 @@
 ## Quick Diagnostics
 
 ```bash
-./scripts/homelab.sh status       # Overall status
+./scripts/check-alerts.sh         # Firing alerts
+flux get kustomizations           # Deploy state
 kubectl get nodes                  # Cluster nodes
 kubectl get pods -A               # All pods
 sudo tailscale status            # VPN connectivity

@@ -10,8 +10,6 @@ source "$SCRIPT_DIR/utils/common.sh"
 # shellcheck source=utils/metrics.sh
 source "$SCRIPT_DIR/utils/metrics.sh"
 
-load_config
-
 LOG_FILE="/var/log/snapraid.log"
 SERVICE_RESULT="${1:-}"
 

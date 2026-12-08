@@ -14,35 +14,7 @@
 
 Current cluster runs K3s `v1.36.7+k3s1` with containerd `2.3.7-k3s1.36`.
 
-## Quick Install
-
-```bash
-# 1. Clone repo
-git clone <repo-url> homelab && cd homelab
-
-# 2. Create node config
-mkdir -p nodes/$(hostname)
-cp config/templates/node-config.env.template nodes/$(hostname)/config.env.local
-nano nodes/$(hostname)/config.env.local
-```
-
-### Required Config Values
-
-```bash
-DOMAIN="your-domain.com"
-ACME_EMAIL="you@your-domain.com"
-
-HOMELAB_USER="your-username"
-HOMELAB_UID="1000"  # Run: id -u
-HOMELAB_GID="1000"  # Run: id -g
-
-DATA_ROOT="/media/data"
-K8S_STORAGE_ROOT="/opt/k3s-storage"
-
-NODE_ROLE="server"
-```
-
-### Run Setup
+## Hosts
 
 Host-level configuration is managed with Ansible. Run playbooks from the `ansible/` directory:
 
@@ -140,21 +112,17 @@ Minecraft (`games`) is not in Flux yet: see
 ### Verify
 
 ```bash
-./scripts/homelab.sh status
-kubectl get pods -A
+kubectl get nodes
 flux get all -A
+./scripts/check-alerts.sh
 ```
 
 
 ## Adding More Nodes
 
 ```bash
-# 1. On first server, generate config for new node
-./scripts/manage-nodes.sh add <new-hostname> --role server  # or agent
-
-# 2. Add the node to ansible/inventory.yml in the appropriate groups
-
-# 3. Run Ansible playbooks against the new node
+# 1. Add the node to ansible/inventory.yml in the appropriate groups
+# 2. Run the playbooks against it (joins K3s with the vault-stored token)
 cd ansible
 ansible-playbook site.yml --ask-become-pass --limit <new-hostname> -e tailscale_authkey=tskey-auth-...
 ```
