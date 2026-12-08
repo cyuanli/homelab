@@ -613,7 +613,8 @@ Two gotchas when writing a new exporter script:
 ### SMART metrics (smartctl-exporter)
 
 A privileged DaemonSet on all nodes, separate from the textfile collector above
-and from `monitor-storage.sh`. It exports raw SMART attributes, not the
+and from `monitor-storage.sh`. It uses the host network on port 9633 (opened in
+`playbooks/ufw.yml`), so cyl-mitx is scraped even without pod networking. It exports raw SMART attributes, not the
 `smartctl -H` verdict.
 
 ```bash

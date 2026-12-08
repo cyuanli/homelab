@@ -7,6 +7,7 @@
       - { port: "10250", proto: tcp }
       - { port: "8472", proto: udp }
       - { port: "9100", proto: tcp }
+      - { port: "9633", proto: tcp }
   tasks:
     - name: Install UFW
       ansible.builtin.apt:

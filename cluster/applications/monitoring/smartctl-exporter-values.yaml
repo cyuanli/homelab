@@ -16,6 +16,9 @@ serviceMonitor:
       targetLabel: node
       action: replace
 
+# like node-exporter: Prometheus can't reach pod IPs on nodes off the LAN (cyl-mitx). needs 9633 in ufw.yml
+hostNetwork: true
+
 # chart rules are NVMe-only. real ones in prometheus-rules-system-monitoring.yaml
 prometheusRules:
   enabled: false
