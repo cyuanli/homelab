@@ -1,6 +1,9 @@
 apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
 metadata:
+  annotations:
+    # removing the file must never helm-uninstall
+    kustomize.toolkit.fluxcd.io/prune: disabled
   name: smartctl-exporter
   namespace: monitoring
 spec:
