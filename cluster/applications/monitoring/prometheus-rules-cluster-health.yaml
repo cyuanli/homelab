@@ -150,3 +150,24 @@ spec:
       annotations:
         summary: "Prometheus is down"
         description: "Prometheus has been down for more than 5 minutes."
+
+  - name: flux
+    interval: 1m
+    rules:
+    - alert: FluxReconciliationFailed
+      expr: gotk_resource_info{ready="False", suspended!="true"} == 1
+      for: 15m
+      labels:
+        severity: warning
+      annotations:
+        summary: "Flux {{ $labels.customresource_kind }} {{ $labels.exported_namespace }}/{{ $labels.name }} is failing"
+        description: "Not Ready for 15 minutes, so Git changes are not reaching the cluster. See `flux get {{ $labels.customresource_kind | toLower }}s -A` and `flux events`."
+
+    - alert: FluxSuspendedTooLong
+      expr: gotk_resource_info{suspended="true"} == 1
+      for: 24h
+      labels:
+        severity: warning
+      annotations:
+        summary: "Flux {{ $labels.customresource_kind }} {{ $labels.exported_namespace }}/{{ $labels.name }} suspended for a day"
+        description: "Suspended for maintenance and never resumed? Git changes are ignored until `flux resume`."
