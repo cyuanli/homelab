@@ -44,6 +44,7 @@ terminating TLS. Ports proxied:
 | 80 | TCP | Traefik :80 | HTTP (redirected to HTTPS by Traefik) |
 | 25565 | TCP | mc-router :25565 | Minecraft |
 | 51422 | TCP | first node :22 | SSH (single node, not load balanced) |
+| 51423 | TCP | cyl-mitx :22 (Tailscale IP) | SSH to cyl-mitx |
 
 Everything except SSH is balanced across all `HOME_PC_NAMES`.
 
