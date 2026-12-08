@@ -8,10 +8,9 @@ plugin (shells out to the `claude` CLI). Experimental; may stop working if Anthr
 Hermes state (config, memories, skills, plugin, `claude` binary and login, Matrix crypto store) lives in
 `/srv/app-storage/hermes` on `cyl-optiplex9020` (moved off cyl-homelab on 2026-12-07; its SQLite
 databases rule out NFS). The Proton Bridge login is in `/srv/app-storage/hermes-bridge` next to it.
-Both are copied nightly onto the pool by `ssd-mirror` over SSH (see docs/OPERATIONS.md, "SSD
-mirror"). For borg, the `hermes-backup` CronJob (02:40, on the same node, like OwnTracks')
-rsyncs `hermes/` minus caches to the pool at `/media/data/hermes/hermes` (PV `hermes-backups`),
-which is a borg source. The bridge login is only in the mirror.
+The `hermes-backup` CronJob (02:40, on the same node, like OwnTracks') rsyncs `hermes/` minus
+caches and the bridge login to the pool at `/media/data/hermes/{hermes,hermes-bridge}`
+(PV `hermes-backups`), which is a borg source.
 
 ## Backup and restore
 
@@ -24,9 +23,9 @@ Copied live only, accepted: `platforms/matrix/store/crypto.db` (on breakage, new
 below), `index/index.db` (rebuildable), `runs_idempotency.db`, `cron/deliveries.db`,
 `cron/notepad.db`. Hermes's weekly reflection flags new `.db` files outside the snapshots.
 
-Restore: copy `hermes/` back from `/media/data/backups/ssd-mirror/<date>/` on cyl-homelab (or
-the pool copy `/media/data/hermes/hermes`, or `borgmatic extract --path media/data/hermes/hermes`,
-or `--path srv/app-storage/hermes` for archives before 2026-12-08) onto cyl-optiplex9020, as uid 10000, then
+Restore: copy `hermes/` back from the pool copy `/media/data/hermes/hermes` (or
+`borgmatic extract --path media/data/hermes/hermes`, or `--path srv/app-storage/hermes` for archives
+before 2026-12-08) onto cyl-optiplex9020, as uid 10000, then
 `/snapshot restore <name>` in Hermes. Don't schedule `hermes backup`: its ~3.4 GB zip
 doesn't dedupe in borg.
 
@@ -164,8 +163,7 @@ events for writes made on `cyl-homelab` and only sees them at the hourly rescan.
 Official Proton `.deb` on stock Debian, installed at every container start and checked against
 `BRIDGE_SHA256` (verified against Proton's signing key `D51E64D3E63EDC3EEF7864CEE2C75D68E6234B07`).
 Listens on `127.0.0.1:1143` (IMAP) / `:1025` (SMTP) inside the pod only. Its vault and keyring live
-in `/srv/app-storage/hermes-bridge`, which Hermes doesn't mount and borg doesn't back up nor does `hermes-backup` (re-login
-instead). Hermes reads mail with the bundled `himalaya` skill and is told not to send or modify;
+in `/srv/app-storage/hermes-bridge`, which Hermes doesn't mount; `hermes-backup` copies it. Hermes reads mail with the bundled `himalaya` skill and is told not to send or modify;
 nothing enforces that.
 
 `himalaya` (v2) lives in `/opt/data/.local/bin`, installed with the upstream `install.sh`

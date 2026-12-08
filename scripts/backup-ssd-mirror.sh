@@ -27,16 +27,7 @@ SOURCES=(
     "/var/lib/rancher/k3s/server/token|k3s-server-token"
 )
 
-# Hermes lives on another node. Root's key there is locked to `rrsync -ro /srv/app-storage`,
-# so paths are relative to that. See docs/OPERATIONS.md.
-REMOTE_HOST="${REMOTE_HOST:-192.168.1.92}"
-REMOTE_KEY="${REMOTE_KEY:-/root/.ssh/ssd-mirror}"
-REMOTE_SOURCES=(
-    "hermes/|hermes"
-    "hermes-bridge/|hermes-bridge"
-)
-
-# live DBs are dumped instead. hermes/ here is the pre-move copy
+# live DBs are dumped instead. hermes/ here is the pre-move copy; Hermes has its own backup CronJob
 EXCLUDES=(
     /monitoring/prometheus-data
     /monitoring/grafana-data/grafana.db
@@ -48,22 +39,6 @@ EXCLUDES=(
     "/*_postgres-data-*"
     /hermes
     /hermes-bridge
-)
-
-# match the hermes-backup CronJob's excludes
-REMOTE_EXCLUDES=(
-    /hermes/installs
-    /hermes/stt
-    /hermes/cache
-    /hermes/.cache
-    /hermes/.local
-    /hermes/.npm
-    /hermes/home/.cache
-    /hermes/home/.npm
-    /hermes/syncthing/index-v2
-    /hermes/index/models
-    /hermes/library
-    "/hermes/core.*"
 )
 
 GRAFANA_DB=/srv/app-storage/monitoring/grafana-data/grafana.db
@@ -102,14 +77,10 @@ main() {
     work="$DEST_ROOT/$today.partial"
     mkdir -m 700 "$work"
 
-    local exclude_args=() remote_exclude_args=()
+    local exclude_args=()
     local pattern
     for pattern in "${EXCLUDES[@]}"; do
         exclude_args+=(--exclude="$pattern")
-    done
-    # rsync anchors excludes at the transfer root, which is hermes/ itself
-    for pattern in "${REMOTE_EXCLUDES[@]}"; do
-        remote_exclude_args+=(--exclude="${pattern#/hermes}")
     done
 
     local entry src name rc link_args
@@ -131,23 +102,6 @@ main() {
         # 24 = files vanished mid-copy
         if [[ $rc -ne 0 && $rc -ne 24 ]]; then
             log_error "rsync of $src failed with exit $rc"
-            failed=1
-        fi
-    done
-
-    local ssh_cmd="ssh -i $REMOTE_KEY -o BatchMode=yes -o StrictHostKeyChecking=accept-new"
-    local excl
-    for entry in "${REMOTE_SOURCES[@]}"; do
-        IFS='|' read -r src name <<< "$entry"
-        link_args=()
-        [[ -n "$prev" && -e "$prev/$name" ]] && link_args=(--link-dest="$prev/$name")
-        excl=()
-        [[ "$name" == hermes ]] && excl=("${remote_exclude_args[@]}")
-        rsync -aH --numeric-ids -e "$ssh_cmd" "${excl[@]}" "${link_args[@]}" \
-            "$REMOTE_HOST:$src" "$work/$name/"
-        rc=$?
-        if [[ $rc -ne 0 && $rc -ne 24 ]]; then
-            log_error "rsync of $REMOTE_HOST:$src failed with exit $rc"
             failed=1
         fi
     done

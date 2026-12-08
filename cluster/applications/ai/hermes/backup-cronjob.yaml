@@ -40,21 +40,28 @@ spec:
             - |
               set -e
               apk add --no-cache rsync
+              # 24: files vanished mid-transfer, normal for a running app
+              sync_dir() {
+                rc=0
+                rsync -aH --delete --delete-excluded --numeric-ids "$@" || rc=$?
+                if [ "$rc" -ne 0 ] && [ "$rc" -ne 24 ]; then exit "$rc"; fi
+              }
               # caches, models, reinstallable tools, rebuildable indexes, core dumps and library
-              rc=0
-              rsync -aH --delete --delete-excluded --numeric-ids \
+              sync_dir \
                 --exclude=/installs --exclude=/stt --exclude=/cache --exclude=/.cache \
                 --exclude=/.local --exclude=/.npm --exclude=/home/.cache --exclude=/home/.npm \
                 --exclude=/syncthing/index-v2 --exclude=/index/models --exclude=/library \
                 --exclude='/core.*' \
-                /hermes/ /backup/hermes/ || rc=$?
-              # 24: files vanished mid-transfer, normal for a running app
-              if [ "$rc" -ne 0 ] && [ "$rc" -ne 24 ]; then exit "$rc"; fi
-              du -sh /backup/hermes
+                /hermes/ /backup/hermes/
+              sync_dir /bridge/ /backup/hermes-bridge/
+              du -sh /backup/hermes /backup/hermes-bridge
 
             volumeMounts:
             - name: hermes-data
               mountPath: /hermes
+              readOnly: true
+            - name: bridge-data
+              mountPath: /bridge
               readOnly: true
             - name: backup
               mountPath: /backup
@@ -71,6 +78,10 @@ spec:
           - name: hermes-data
             hostPath:
               path: /srv/app-storage/hermes
+              type: Directory
+          - name: bridge-data
+            hostPath:
+              path: /srv/app-storage/hermes-bridge
               type: Directory
           - name: backup
             persistentVolumeClaim:

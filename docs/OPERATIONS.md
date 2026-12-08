@@ -357,7 +357,6 @@ it: a backup you have never restored is a hypothesis, not a backup.
 cyl-homelab's OS SSD (Kingston A400) is past its rated writes and, unlike the
 pool, has no parity. `scripts/backup-ssd-mirror.sh` (`ssd-mirror.timer`, 01:15,
 as root) gives everything unique on it a second copy on the SnapRAID pool.
-It also pulls Hermes's data from cyl-optiplex9020 (see below):
 
 1. Runs `backup-databases.sh`.
 2. rsyncs the sources below into `/media/data/backups/ssd-mirror/<date>/`,
@@ -380,7 +379,7 @@ place). That is borg's job.
 >
 > | Source on the SSD | In the mirror | In borg |
 > |---|---|---|
-> | Hermes: `/srv/app-storage/hermes` (minus caches and `library`) **on cyl-optiplex9020** | yes, over SSH | yes, via the `hermes-backup` CronJob's pool copy `/media/data/hermes` |
+> | Hermes and its Bridge login, **on cyl-optiplex9020** | no, the `hermes-backup` CronJob copies them to `/media/data/hermes` on the pool | yes, from that copy |
 > | Nextcloud `config/` (local-path PVC) | yes | yes |
 > | DB dumps (`/media/data/db-dumps`, on the pool) | via the dumps | yes |
 > | rest of `/srv/app-storage`: *arr/Jellyfin/qBittorrent configs, Syncthing, openclaw, owntracks, Traefik ACME, Grafana | yes | **no** |
@@ -393,26 +392,8 @@ place). That is borg's job.
 
 Not copied: live database files (Postgres PVCs, `automation/mariadb-data`;
 dumped instead), Prometheus TSDB (`monitoring/prometheus-data`, 11 GB,
-regenerable), Jellyfin cache, qBittorrent incomplete/downloads, Hermes caches.
-Hermes's live `state.db` is copied as-is; its own 02:30 state snapshot (from the
-night before) is the consistent copy.
-
-Hermes runs on cyl-optiplex9020, so the mirror pulls `hermes/` and
-`hermes-bridge/` from there into `<date>/hermes` and `<date>/hermes-bridge`.
-Root's key `/root/.ssh/ssd-mirror` is allowed there only as
-`rrsync -ro /srv/app-storage` (read-only, nothing outside that directory). If
-optiplex is down, the whole night's snapshot is marked failed. One-time setup:
-
-```bash
-# on cyl-homelab
-sudo ssh-keygen -t ed25519 -N '' -C ssd-mirror@cyl-homelab -f /root/.ssh/ssd-mirror
-sudo cat /root/.ssh/ssd-mirror.pub
-# on cyl-optiplex9020, the key on one line:
-#   command="/usr/bin/rrsync -ro /srv/app-storage",restrict ssh-ed25519 AAAA... ssd-mirror@cyl-homelab
-sudo install -d -m 700 /root/.ssh && sudo nano /root/.ssh/authorized_keys
-# check from cyl-homelab: lists Hermes's files
-sudo rsync -e 'ssh -i /root/.ssh/ssd-mirror -o StrictHostKeyChecking=accept-new' 192.168.1.92:hermes/ | head
-```
+regenerable), Jellyfin cache, qBittorrent incomplete/downloads, and Hermes
+(it has its own backup CronJob, see `cluster/applications/ai/hermes/README.md`).
 
 ```bash
 sudo systemctl start ssd-mirror.service      # run now
