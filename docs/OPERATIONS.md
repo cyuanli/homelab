@@ -206,7 +206,7 @@ Both take the passphrase from `/etc/borg-check/passphrase-env` (root, 0600, a co
 `borg_check{,_data}_last_run_status` to node-exporter's textfile dir there. Alerts:
 `BorgCheckFailed`, `BorgCheckStale` (16 days), `BorgCheckDataStale` (36 days).
 
-App backup CronJobs (`*-backup`: hermes, owntracks, minecraft) copy node-local data
+App backup CronJobs (`*-backup`: hermes, minecraft) copy node-local data
 to the pool for borg. Longhorn volumes are backed up by Longhorn itself to
 `/media/data/longhorn-backups`, also a borg source (see [Storage](STORAGE.md#longhorn)). `BackupCronJobStale` fires when an unsuspended one hasn't
 succeeded in 2 days, since borg would keep archiving the old copy without error.
@@ -406,7 +406,7 @@ place). That is borg's job.
 > | Hermes and its Bridge login, **on cyl-optiplex9020** | no, the `hermes-backup` CronJob copies them to `/media/data/hermes` on the pool | yes, from that copy |
 > | Nextcloud `config/` (local-path PVC) | yes | yes |
 > | DB dumps (`/media/data/db-dumps`, on the pool) | via the dumps | yes |
-> | rest of `/srv/app-storage`: *arr/Jellyfin/qBittorrent configs, Syncthing, openclaw, owntracks, Grafana | yes | **no** |
+> | rest of `/srv/app-storage`: *arr/Jellyfin/qBittorrent configs, Syncthing, openclaw, Grafana | yes | **no** |
 > | `/var/lib/rancher/k3s/storage` (Nextcloud app, Redis, OwnTracks recorder config) | yes | only Nextcloud `config/` |
 > | etcd snapshots + k3s server token | yes | **no** |
 > | Zigbee2MQTT data, **on cyl-mitx** (`/srv/app-storage/zigbee2mqtt`, next to the dongle) | no | **no**: no backup at all |

@@ -44,7 +44,7 @@ Internet → VPS (Nginx) → Tailscale VPN → K3s Cluster (Traefik) → Applica
 | `automation` | Home Assistant, MariaDB, Mosquitto, Zigbee2MQTT |
 | `games` | Minecraft servers (Cobblestone, Sandstone, Apricorn), mc-router, backup CronJob |
 | `monitoring` | kube-prometheus-stack (Prometheus, Grafana, Alertmanager), blackbox-exporter |
-| `location` | OwnTracks recorder + frontend, backup CronJob |
+| `location` | OwnTracks recorder (data on Longhorn) + frontend |
 | `utilities` | Syncthing, Whoami |
 | `ai` | Hermes Agent (Matrix gateway), embeddings server for its semantic index |
 | `cert-manager` | cert-manager controller, cainjector, webhook |

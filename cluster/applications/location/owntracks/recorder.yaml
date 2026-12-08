@@ -8,6 +8,9 @@ metadata:
     component: recorder
 spec:
   replicas: 1
+  # RWO volume: the old pod must let go before the new one attaches
+  strategy:
+    type: Recreate
   selector:
     matchLabels:
       app: owntracks-recorder
@@ -55,36 +58,27 @@ spec:
           limits:
             cpu: 200m
             memory: 512Mi
-      affinity:
-        nodeAffinity:
-          requiredDuringSchedulingIgnoredDuringExecution:
-            nodeSelectorTerms:
-            - matchExpressions:
-              - key: kubernetes.io/hostname
-                operator: In
-                values:
-                - cyl-homelab
       volumes:
       - name: owntracks-data
-        hostPath:
-          path: /srv/app-storage/owntracks
-          type: DirectoryOrCreate
-      - name: recorder-config
         persistentVolumeClaim:
-          claimName: recorder-config
+          claimName: owntracks-store
+      # was always empty; an empty mount keeps the image's /config hidden as before
+      - name: recorder-config
+        emptyDir: {}
 ---
+# Longhorn, backed up nightly by backup-nightly
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
-  name: recorder-config
+  name: owntracks-store
   namespace: location
 spec:
   accessModes:
     - ReadWriteOnce
-  storageClassName: local-path
+  storageClassName: longhorn
   resources:
     requests:
-      storage: 1Gi
+      storage: 2Gi
 ---
 apiVersion: v1
 kind: Service
