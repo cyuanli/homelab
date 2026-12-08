@@ -8,7 +8,7 @@ cluster/
 │   ├── namespaces/        # Core namespaces
 │   ├── traefik/           # Ingress controller (DaemonSet, infrastructure ns)
 │   ├── cert-manager/      # Let's Encrypt ClusterIssuers
-│   └── storage/           # local-path + Nextcloud/Postgres PVs
+│   └── storage/           # local-storage class, Traefik ACME PV
 ├── infrastructure/         # nfs-direct StorageClass, priority classes
 └── applications/           # Application deployments
     ├── automation/        # Home Assistant, MariaDB, Mosquitto, Zigbee2MQTT

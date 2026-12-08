@@ -99,11 +99,11 @@ kubectl apply -f nodes/<hostname>/labels.yaml
 After K3s is running, apply the core K8s manifests:
 
 ```bash
-kubectl apply -f cluster/manifests/namespaces/
-kubectl apply -f cluster/manifests/storage/
-kubectl apply -f cluster/infrastructure/storage/nfs-direct-storageclass.yaml
+kubectl apply -k cluster/manifests/namespaces/
+kubectl apply -k cluster/manifests/storage/
+kubectl apply -k cluster/infrastructure/storage/
 kubectl apply -k cluster/infrastructure/priority-classes/
-kubectl apply -f cluster/manifests/traefik/
+kubectl apply -k cluster/manifests/traefik/
 ```
 
 cert-manager itself is **not** vendored in this repo — only the ClusterIssuers
@@ -115,7 +115,7 @@ version at a time and read each upgrade note:
 ```bash
 kubectl apply -f https://github.com/cert-manager/cert-manager/releases/download/v1.21.3/cert-manager.yaml
 kubectl -n cert-manager rollout status deploy/cert-manager
-kubectl apply -f cluster/manifests/cert-manager/
+kubectl apply -k cluster/manifests/cert-manager/
 ```
 
 k3s runs with `--disable local-storage`, so local-path-provisioner is installed
@@ -151,7 +151,6 @@ helm upgrade --install home-assistant pajikos/home-assistant --version 0.3.93 -n
 
 # Monitoring
 helm repo add prometheus-community https://prometheus-community.github.io/helm-charts
-kubectl apply -f cluster/applications/monitoring/namespace.yaml
 # Must exist before the install: Alertmanager mounts it. claude-investigate reads it too.
 sops -d cluster/applications/monitoring/secrets.sops.yaml | kubectl apply -f -
 # Helm never upgrades CRDs: on any bump that changes them (93.1 -> 93.6 did), first apply the new chart's
@@ -162,9 +161,7 @@ helm upgrade --install kube-prometheus-stack prometheus-community/kube-prometheu
 helm upgrade --install prometheus-blackbox-exporter prometheus-community/prometheus-blackbox-exporter \
   --version 11.21.3 \
   -n monitoring -f cluster/applications/monitoring/blackbox-exporter-values.yaml
-kubectl apply -f cluster/applications/monitoring/prometheus-rules-*.yaml
-kubectl apply -f cluster/applications/monitoring/storage-pvs.yaml \
-              -f cluster/applications/monitoring/storage-pvcs.yaml
+kubectl apply -k cluster/applications/monitoring/
 
 # Games — see cluster/applications/games/minecraft/README.md
 # Immich — see cluster/applications/cloud/immich/README.md

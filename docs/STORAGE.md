@@ -889,7 +889,7 @@ We use native Kubernetes NFS volumes (`spec.nfs`) instead of a CSI driver for si
 **Deploy infrastructure (part of post-install bootstrapping, see INSTALLATION.md):**
 ```bash
 # Deploy NFS direct StorageClass
-kubectl apply -f cluster/infrastructure/storage/nfs-direct-storageclass.yaml
+kubectl apply -k cluster/infrastructure/storage/
 ```
 
 **Verify deployment:**

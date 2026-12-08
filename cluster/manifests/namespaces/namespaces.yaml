@@ -39,3 +39,22 @@ metadata:
   name: automation
   labels:
     name: automation
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: ai
+  labels:
+    name: ai
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: location
+  labels:
+    name: location
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: games

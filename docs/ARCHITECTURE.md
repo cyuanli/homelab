@@ -50,10 +50,9 @@ Internet → VPS (Nginx) → Tailscale VPN → K3s Cluster (Traefik) → Applica
 | `ai` | Hermes Agent (Matrix gateway), embeddings server for its semantic index |
 | `cert-manager` | cert-manager controller, cainjector, webhook |
 
-`cluster/manifests/namespaces/namespaces.yaml` creates `infrastructure`,
-`media`, `cloud`, `utilities`, `monitoring` and `automation`. The `games`,
-`location` and `cert-manager` namespaces are created by their own manifests or
-by the installer that owns them.
+`cluster/manifests/namespaces/namespaces.yaml` creates every namespace except
+`cert-manager`, which its installer creates. App folders don't define their
+namespace, so apply it first.
 
 ## Storage Architecture
 

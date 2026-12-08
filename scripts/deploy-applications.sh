@@ -62,12 +62,12 @@ deploy_infrastructure() {
 
     if [[ -d "$HOMELAB_ROOT/cluster/manifests/namespaces" ]]; then
         log_info "Deploying namespaces"
-        kubectl apply -f "$HOMELAB_ROOT/cluster/manifests/namespaces/"
+        kubectl apply -k "$HOMELAB_ROOT/cluster/manifests/namespaces/"
     fi
 
     if [[ -d "$HOMELAB_ROOT/cluster/manifests/storage" ]]; then
         log_info "Deploying storage classes"
-        kubectl apply -f "$HOMELAB_ROOT/cluster/manifests/storage/"
+        kubectl apply -k "$HOMELAB_ROOT/cluster/manifests/storage/"
 
         log_info "Waiting for storage class to be ready"
         wait_for_condition "kubectl get storageclass local-storage >/dev/null 2>&1" 60
@@ -75,7 +75,7 @@ deploy_infrastructure() {
 
     if [[ -d "$HOMELAB_ROOT/cluster/manifests/traefik" ]]; then
         log_info "Deploying Traefik ingress controller"
-        kubectl apply -f "$HOMELAB_ROOT/cluster/manifests/traefik/"
+        kubectl apply -k "$HOMELAB_ROOT/cluster/manifests/traefik/"
 
         log_info "Waiting for Traefik to be ready"
         wait_for_deployment "traefik" "infrastructure"
@@ -83,7 +83,7 @@ deploy_infrastructure() {
 
     if [[ -d "$HOMELAB_ROOT/cluster/manifests/cert-manager" ]]; then
         log_info "Deploying cert-manager"
-        kubectl apply -f "$HOMELAB_ROOT/cluster/manifests/cert-manager/"
+        kubectl apply -k "$HOMELAB_ROOT/cluster/manifests/cert-manager/"
     fi
 
     log_success "Infrastructure deployed successfully"
@@ -209,10 +209,10 @@ delete_component() {
         "infrastructure")
             log_info "Deleting infrastructure components"
             if [[ -d "$HOMELAB_ROOT/cluster/manifests/traefik" ]]; then
-                kubectl delete -f "$HOMELAB_ROOT/cluster/manifests/traefik/" || true
+                kubectl delete -k "$HOMELAB_ROOT/cluster/manifests/traefik/" || true
             fi
             if [[ -d "$HOMELAB_ROOT/cluster/manifests/storage" ]]; then
-                kubectl delete -f "$HOMELAB_ROOT/cluster/manifests/storage/" || true
+                kubectl delete -k "$HOMELAB_ROOT/cluster/manifests/storage/" || true
             fi
             ;;
         "cloud")
