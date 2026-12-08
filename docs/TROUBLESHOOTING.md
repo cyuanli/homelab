@@ -13,29 +13,9 @@ df -h                            # Disk usage
 
 ## Common Issues
 
-### Pods Not Starting
+### Storage
 
-```bash
-# Check status and events
-kubectl get pods -A
-kubectl describe pod <pod-name> -n <namespace>
-kubectl get events --sort-by='.lastTimestamp' -A
-
-# Common causes:
-# - ImagePullBackOff: Check image name/tag
-# - Pending: Check node resources (kubectl top nodes)
-# - CrashLoopBackOff: Check logs (kubectl logs -n <ns> <pod>)
-```
-
-### Storage Issues
-
-```bash
-# Check PVCs
-kubectl get pvc -A
-
-# Check disk space
-df -h /media/data /srv/app-storage
-```
+See [Storage](STORAGE.md): stale file handles, SnapRAID sync errors, disk lockdown.
 
 ### Network/Connectivity
 
@@ -96,13 +76,3 @@ flux reconcile source git flux-system
 flux get kustomizations
 ```
 
-## Collecting Debug Info
-
-```bash
-kubectl get nodes -o wide
-kubectl get pods -A
-kubectl get events --sort-by='.lastTimestamp' -A | tail -30
-kubectl logs -n infrastructure -l app=traefik --prefix --tail=20
-sudo tailscale status
-df -h
-```

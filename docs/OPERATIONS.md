@@ -221,15 +221,10 @@ cd ansible && ansible-playbook playbooks/systemd-timers.yml --limit borg_repo --
 
 ### Installation
 
+`packages.yml` installs borgmatic; the config and units are copied by hand:
+
 ```bash
-sudo apt install borgmatic
-sudo mkdir -p /etc/borgmatic
-
-# The repo's tracked config is config/borgmatic/config.yaml
-sudo cp config/borgmatic/config.yaml /etc/borgmatic/config.yaml
-# Edit with your backup repositories and passphrase
-
-# Enable timer
+sudo install -D -m 600 config/borgmatic/config.yaml /etc/borgmatic/config.yaml
 sudo cp config/borgmatic/systemd/*.service /etc/systemd/system/
 sudo cp config/borgmatic/systemd/*.timer /etc/systemd/system/
 sudo systemctl daemon-reload
@@ -599,16 +594,10 @@ node_exporter's textfile collector, which reads `*.prom` files from
 `/var/lib/node_exporter/textfile_collector/`.
 
 > ⚠️ **A file in that directory is not the same as a metric in Prometheus.**
-> The collector is enabled by default but reads nothing unless
-> `--collector.textfile.directory` is set *and* the host directory is mounted
-> into the DaemonSet. Neither was configured until 2026-08-22, so for as long as
-> this repo has existed none of those metrics existed in Prometheus, and every
-> alert built on them evaluated against no data. An alert rule matching no
-> series does not fire and does not report an error — it is silent. Drive
-> failure, SnapRAID, NFS export and backup alerting were all inert.
->
-> The fix lives in the `prometheus-node-exporter.extraArgs` /
-> `.extraHostVolumeMounts` block of `kube-prometheus-stack-values.yaml`.
+> The collector reads it only because `prometheus-node-exporter.extraArgs` /
+> `.extraHostVolumeMounts` in `kube-prometheus-stack-values.yaml` set it up;
+> until 2026-08-22 they didn't, and every alert on these metrics silently matched
+> nothing.
 
 Always confirm end to end rather than trusting the `.prom` file:
 
@@ -640,8 +629,8 @@ Two gotchas when writing a new exporter script:
 
 A privileged DaemonSet on all nodes, separate from the textfile collector above
 and from `monitor-storage.sh`. It uses the host network on port 9633 (opened in
-`playbooks/ufw.yml`), so cyl-mitx is scraped even without pod networking. It exports raw SMART attributes, not the
-`smartctl -H` verdict.
+`playbooks/ufw.yml`). It exports raw SMART attributes, not the `smartctl -H`
+verdict.
 
 Deployed by Flux as a HelmRelease (`smartctl-exporter-helmrelease.yaml`, values in
 `smartctl-exporter-values.yaml`).
@@ -662,35 +651,8 @@ error. Both are stable and benign. Growth is not.
 Temperature alerts join against `smartctl_device_rotation_rate > 0` to exclude
 SSDs, which idle hotter by design.
 
-### Monitoring Setup (One-time)
-
-**Disk health monitoring** (for SnapRAID storage nodes):
-
-No config file: the script reads the disks from `/etc/snapraid.conf`.
-
-The check itself runs from `disk-monitor.timer` (every 5 minutes), deployed by
-`ansible-playbook playbooks/systemd-timers.yml`. It is **not** a cron job.
-
-```bash
-./scripts/monitor-storage.sh status     # manual read
-systemctl status disk-monitor.timer
-journalctl -u disk-monitor.service -n 20
-```
-
-Beyond drive SMART/mount state it also validates the server-side NFS export
-layer — see [Storage](STORAGE.md) → "Storage durability → Layer 4".
-
-**Backup monitoring**: see the Backups (Borgmatic) section above.
-
-## Certificate Management
-
-```bash
-kubectl get certificates -A
-kubectl describe certificate <name> -n <namespace>
-
-# Force renewal
-kubectl delete certificaterequest -n <namespace> <request-name>
-```
+Disk health, SnapRAID and NFS export checks: see [Storage](STORAGE.md).
+Backups: see "Backups (Borgmatic)" above.
 
 ## Upgrading Traefik
 
@@ -886,20 +848,9 @@ kubectl exec -n cloud deploy/nextcloud -- su -s /bin/sh www-data \
     -c 'php /var/www/html/occ files:scan cyl'
 ```
 
-### What the 2026-09-21 run did
-
-| | Before | After |
-|---|---|---|
-| `cyl` cache rows | 236,933 | 230,148 |
-| `cyl` disk entries | 229,426 | 229,426 |
-| Orphan rows | 7,507 | 731 |
-
-The single pass removed 5,920 rows in 6m27s with 0 errors. Clearing the rest
-took a second step, and a residue survives both — see below.
-
 ### Folders the scan skips
 
-The scanner reuses a folder's cached mtime and skips re-reading its children
+One pass of the 2026-09-21 run cut `cyl`'s orphan rows from 7,507 to 1,596. The scanner reuses a folder's cached mtime and skips re-reading its children
 when it matches, so a single pass left 1,596 orphans in folders that had not
 themselves changed. Rescanning each affected folder by `--path` forces the
 re-read. Because deleting a folder row cascades to its subtree, this converges
@@ -936,7 +887,7 @@ which are abandoned chunked uploads that Nextcloud skips by design.
 
 ## Deleting duplicates from Nextcloud
 
-Done once, for `cyl/files/uploads`, on 2026-09-25. Checks run first:
+Done once, for `cyl/files/uploads` on 2026-09-25 (3,017 files, 57.5 GiB, to the trashbin). Checks first:
 
 1. **Off-host backup verified, not assumed** — borgmatic's config covers
    `/media/data/nextcloud/*/files`; confirm the *archive* actually holds the
@@ -963,12 +914,6 @@ stdin is not a terminal, so nothing happens.
 
 Files go to the user's trashbin, so this is reversible, and `files_trashbin` is
 on the same filesystem — **no space is freed until the trash is purged.**
-
-### Result
-
-3,017 files, 57.5 GiB, all photos/videos. 3,016 went to the trashbin; one
-manifest entry was a stale cache row with no file behind it. Afterwards
-`uploads` reconciled exactly: 1,261 entries on disk, 1,261 rows in cache.
 
 ### Expect transient failures under memory pressure
 

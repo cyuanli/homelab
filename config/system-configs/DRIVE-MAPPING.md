@@ -130,7 +130,7 @@ moveonenospc=true,noforget,inodecalc=path-hash
 
 - `epmfs` — Existing Path, Most Free Space
 - `noforget` + `inodecalc=path-hash` — keep NFS file handles valid across a
-  mergerfs remount (see `docs/STORAGE.md` → "Storage durability")
+  mergerfs remount (see `docs/STORAGE.md` → "mergerfs crash hardening")
 
 **Bind mounts served over NFS:**
 

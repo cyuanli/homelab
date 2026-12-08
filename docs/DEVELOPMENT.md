@@ -150,18 +150,8 @@ For services needing persistent storage on the NAS:
    (see existing `storage-pvs.yaml` files)
 3. Create a matching PVC
 
-NFS server: `192.168.1.94`. The export root is `/exports`, but PV paths are
-written **relative to the NFSv4 pseudo-root** — i.e. `/media/<service>` for the
-`/exports/media` bind (`fsid=1`) and `/configs/<service>` for the
-`/exports/configs` bind (`fsid=2`). Existing exports are listed in
-`config/system-configs/exports`. That file is Ansible-managed — adding a new
-top-level export means editing the bind mount in `/etc/fstab` on the host and
-the repo's `exports` file, then re-running
-`ansible-playbook playbooks/nfs-storage.yml --limit cyl-homelab`, which copies
-it and runs `exportfs -ra`. Exports are scoped to the cluster node IPs (LAN, plus
-the Tailscale IP for nodes off the LAN), so a new node must be added to all
-three export lines before it can mount anything. Nodes off the LAN reach the
-server at `100.93.141.39`, not `192.168.1.94`.
+PV paths are relative to the NFSv4 pseudo-root (`/media/<x>`, `/configs/<x>`).
+Details, export scoping and the Postgres rule: [Storage](STORAGE.md#nfs).
 
 ## Common Commands
 
