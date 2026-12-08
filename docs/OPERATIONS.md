@@ -89,8 +89,13 @@ running.
   members, then follow "Uninstalling k3s" and move the host to `agents`.
 - Re-apply `nodes/<node>/labels.yaml` after the node rejoins. Deleting the Node
   object drops its labels.
-- Servers need wired Ethernet and a DHCP reservation: etcd peers and NFS
-  exports use the LAN IP. A new IP must go into `config/system-configs/exports`
+- Servers need wired Ethernet, a DHCP reservation and a static IPv4 in
+  NetworkManager: etcd peers and NFS exports use the LAN IP. On 2026-12-08 the
+  router stopped renewing aspiree17's lease; NetworkManager dropped the address
+  at 21h and k3s was down for 3 hours. Set it with
+  `sudo nmcli connection modify "Wired connection 1" ipv4.method manual ipv4.addresses <ip>/24 ipv4.gateway 192.168.1.1 ipv4.dns 192.168.1.1 ipv4.dns-search home`,
+  then `sudo nmcli connection up "Wired connection 1"` over Tailscale.
+  A new IP must go into `config/system-configs/exports`
   and `/etc/exports` (`sudo exportfs -ra`), or Traefik's NFS mount is denied.
 - Check `ip route get 192.168.1.94` on the node before joining. On aspiree17
   the `192.168.1.0/24` route vanished after WiFi was turned off, so LAN traffic
