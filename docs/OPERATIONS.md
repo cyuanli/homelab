@@ -119,40 +119,29 @@ flannel-iface on `tailscale0`), and `k3s_extra_args` (e.g.
 
 - Servers must stay on the LAN. k3s does not support embedded etcd across
   networks ([docs](https://docs.k3s.io/networking/distributed-multicloud)).
-- **Pod networking to a remote node is unsolved.** A remote node's pods can't
-  reach pods on LAN nodes: those advertise LAN IPs as their VXLAN endpoints,
-  and the remote site may even use the same subnet.
-  > ⚠️ **Do not turn on `k3s_flannel_external_ip` as it stands.** Tried on
-  > 2026-12-07, it broke **all** cross-node pod traffic for about 25 minutes, LAN
-  > nodes included. Peers then advertise Tailscale IPs, but on LAN nodes
-  > `flannel.1` stays bound to the LAN interface (`ip -d link show flannel.1`
-  > → `local 192.168.1.94 dev enp2s0`), so VXLAN to 100.x never arrives. Only
-  > nodes with `--flannel-iface tailscale0` (`k3s_tailscale_only`) work that
-  > way. Reverted by setting it back to false, reconfiguring the servers one at
-  > a time, then restarting the agents.
-  >
-  > Chosen fix, not rolled out: `--flannel-iface tailscale0` on every node
-  > (`k3s_flannel_tailscale: true` in the inventory). That also passes
-  > `--node-ip` with the LAN address (`ansible_default_ipv4`): without it the
-  > node IP moves to Tailscale, as it did on xps13 during the test.
-  > Tested on cyl-xps13 on 2026-12-08: flannel rebuilt `flannel.1` on tailscale0 at
-  > MTU 1230, and pods on xps13 and mitx reached each other both ways. A switched node
-  > can't reach an unswitched one, so every node has to switch in the same window.
-  > Between LAN nodes Tailscale goes direct over the LAN (880 Mbit/s measured).
-  >
-  > **Blocker first:** tailscaled advertises the `flannel.1`/`cni0` addresses as
-  > endpoints, and some LAN peers already connect through them. With flannel on
-  > tailscale0 that loops
-  > ([tailscale#22689](https://github.com/tailscale/tailscale/issues/22689); no
-  > exclusion option upstream, [#1552](https://github.com/tailscale/tailscale/issues/1552)).
-  > `playbooks/tailscale.yml` installs a drop-in with `IPAddressDeny=10.42.0.0/16`
-  > for tailscaled, restarting it one node at a time (on all nodes since
-  > 2026-12-08). Before switching flannel, confirm no peer path uses a `10.42.`
-  > address (`tailscale status --json`, `CurAddr`). Pod MTU drops from 1450 to 1230, so restart workloads
-  > afterwards.
-  - When only cyl-homelab had the flag, 1 of 3 restarted agents picked it up.
-    Possibly each agent takes it from whichever server it connects to (not
-    verified). Restart agents only after every server is done.
+- **Pod traffic runs over Tailscale on every node** (`k3s_flannel_tailscale: true`,
+  since 2026-12-08): `--flannel-iface tailscale0` puts flannel's VXLAN on
+  `tailscale0` (`ip -d link show flannel.1` → `local 100.x dev tailscale0`, MTU
+  1230), so a remote node shares the pod network. The template also passes
+  `--node-ip` with the LAN address; without it the node IP, and with it etcd and
+  NFS, would move to Tailscale. Between LAN nodes Tailscale goes direct over the
+  LAN (880 Mbit/s measured). Pods started before the switch kept MTU 1450 and
+  still work (20 MB transfers verified).
+  - Pod networking now depends on tailscaled. Node key expiry must stay disabled
+    in the Tailscale admin console, or a node's pods drop off when its key expires.
+  - tailscaled must not use pod addresses as endpoints: they loop once flannel
+    runs inside the tunnel
+    ([tailscale#22689](https://github.com/tailscale/tailscale/issues/22689), no
+    upstream option, [#1552](https://github.com/tailscale/tailscale/issues/1552)).
+    `playbooks/tailscale.yml` installs a drop-in with `IPAddressDeny=10.42.0.0/16`;
+    check with `tailscale status --json` that no peer `CurAddr` starts with `10.42.`.
+  - A node on Tailscale flannel can't reach pods on a node still on the LAN, so
+    switching (or reverting) means all nodes in one run:
+    `k3s.yml -e k3s_reconfigure=true --limit servers,<LAN agents>`. Servers go one
+    at a time, agents together; the whole run took under a minute.
+  > ⚠️ **Never set `k3s_flannel_external_ip` instead.** Tried on 2026-12-07, it
+  > broke **all** cross-node pod traffic for about 25 minutes: peers advertised
+  > Tailscale IPs while `flannel.1` stayed bound to the LAN interface.
 - The remote agent: `k3s_server_url: https://100.93.141.39:6443`,
   `k3s_tailscale_only: true` and `--node-taint homelab/remote=true:NoSchedule`
   in the inventory, then `k3s.yml --limit <node>`. The taint keeps ordinary

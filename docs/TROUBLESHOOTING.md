@@ -49,9 +49,10 @@ sudo tailscale ping <hostname>
 # DNS from inside cluster
 kubectl exec -it -n utilities deployment/whoami -- nslookup google.com
 
-# Cross-node communication (if failing, check Flannel VXLAN)
-sudo ufw status | grep 8472
-# If missing: sudo ufw allow from 192.168.0.0/16 to any port 8472 proto udp
+# Cross-node communication: flannel VXLAN runs over tailscale0 (see OPERATIONS "Nodes off the LAN")
+ip -d link show flannel.1             # expect: local 100.x dev tailscale0
+tailscale status                      # every node peer reachable, no 10.42.x endpoints
+sudo ufw status | grep 8472          # 8472/udp allowed on tailscale0 from each node's Tailscale IP
 ```
 
 ### Certificate Issues

@@ -10,6 +10,8 @@ server_url: https://192.168.1.94:6443
 kubelet_cpu_manager_policy: static
 # Critical k3s arg: a server joining with a different value fails. See docs/OPERATIONS.md.
 k3s_flannel_external_ip: false
+# Pod traffic (flannel VXLAN) over tailscale0, so off-LAN nodes share the pod network.
+k3s_flannel_tailscale: true
 # Shared by k3s.yml server and agent installs; tailscale_ip is registered there.
 # Without --node-ip, --flannel-iface tailscale0 moves the node IP to Tailscale.
 k3s_node_args: >-
