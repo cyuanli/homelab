@@ -160,6 +160,22 @@ using_pool() {
                  | $n != null and ($c | index("\($ns) \($n)")) != null))'
 }
 
+# Otherwise Flux scales the stopped workloads back up at its next sync
+suspend_flux() {
+    local items kind ns name
+    if ! items=$(kubectl get kustomizations.kustomize.toolkit.fluxcd.io,helmreleases.helm.toolkit.fluxcd.io -A -o json |
+        jq -r '.items[] | select(.spec.suspend != true) | "\(.kind | ascii_downcase) \(.metadata.namespace) \(.metadata.name)"'); then
+        error "Cannot list Flux objects; Flux NOT suspended"
+        return 1
+    fi
+    while read -r kind ns name; do
+        [[ -n $kind ]] || continue
+        info "Suspending Flux $kind $ns/$name"
+        run kubectl -n "$ns" patch "$kind" "$name" --type merge -p '{"spec":{"suspend":true}}'
+        record_restore "kubectl -n $ns patch $kind $name --type merge -p '{\"spec\":{\"suspend\":false}}'"
+    done <<< "$items"
+}
+
 stop_pool_workloads() {
     local items kind ns name val
     if ! items=$(using_pool deployment,statefulset,cronjob | jq -r '"\(.kind) \(.metadata.namespace) \(.metadata.name) \(if .kind == "CronJob" then (.spec.suspend // false) else .spec.replicas end)"'); then
@@ -260,6 +276,7 @@ lockdown_array() {
         chmod 700 "$RESTORE_FILE"
     fi
     stop_timers || rc=1
+    suspend_flux || rc=1
     stop_pool_workloads || rc=1
     freeze_pool || rc=1
     wait_pool_pods || rc=1
@@ -457,7 +474,7 @@ Usage: $0 {check|status|lockdown [reason]|smartd}
   lockdown  Lock down now. DRY_RUN=1 logs the actions without doing them
   smartd    Hook for smartd; reads SMARTD_DEVICE and SMARTD_FAILTYPE
 
-Lockdown: disables ${LOCKDOWN_TIMERS[*]}, scales to 0 / suspends every workload
+Lockdown: disables ${LOCKDOWN_TIMERS[*]}, suspends Flux, scales to 0 / suspends every workload
 with a PVC on the pool, sets the mergerfs branches read-only, remounts all
 SnapRAID disks read-only. Undo commands are written to $RESTORE_FILE.
 EOF
