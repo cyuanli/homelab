@@ -772,14 +772,15 @@ cd ansible
 ansible-playbook playbooks/nfs-storage.yml --ask-become-pass --limit cyl-homelab
 ```
 
-The exports look like this — one entry per client, three exports:
+The exports look like this — one entry per client, four exports:
 ```bash
 # NFSv4 export root
 /exports 192.168.1.92(rw,sync,no_subtree_check,no_root_squash,fsid=0) 192.168.1.94(...) ...
 
 # Explicit subdirectory exports (bind mounts need explicit exports with fsid)
-/exports/media   <same 7 clients>(rw,sync,no_subtree_check,no_root_squash,fsid=1)
-/exports/configs <same 7 clients>(rw,sync,no_subtree_check,no_root_squash,fsid=2)
+/exports/media   <the 6 LAN nodes>(rw,sync,no_subtree_check,no_root_squash,fsid=1)
+/exports/configs <the 6 LAN nodes>(rw,sync,no_subtree_check,no_root_squash,fsid=2)
+/exports/games   100.73.184.67(rw,sync,no_subtree_check,no_root_squash,fsid=3)   # cyl-mitx only
 ```
 
 **Note:** We use a simplified structure where `/exports/media` contains all application data (immich, nextcloud, games, etc.) as subdirectories. This avoids redundant bind mounts and export entries.
@@ -804,7 +805,7 @@ of the change that only cluster nodes had NFS connections open.
 > ⚠️ This makes node addresses load-bearing. They must be DHCP reservations or
 > static leases: if a node's IP changes it silently loses access and every
 > NFS-backed pod on it fails. When adding or re-addressing a node, update all
-> three lines in `config/system-configs/exports` and re-run the playbook.
+> export lines in `config/system-configs/exports` and re-run the playbook.
 
 **`no_root_squash` is still required on `/exports/media`.** Home Assistant runs
 as `uid=0` and writes root-owned files into `/media/data/home-assistant/config`
@@ -1197,10 +1198,10 @@ export layer** via `check_nfs_export_layer()`, which checks:
    `stat` catches an ENOTCONN pool or a stale bind that would otherwise hang
    (the exact stale-handle source from the incident).
 3. The kernel export table (`/proc/fs/nfs/exports`) lists the expected fsids
-   (`fsid=1` media, `fsid=2` configs) — catches a dropped export where the bind
-   looks fine locally but clients can't mount (the incident fix was
-   `exportfs -ra`). `/exports/games` has no dedicated fsid (served via the
-   pseudo-root) so it is checked as a bind but not as an fsid.
+   (`fsid=1` media, `fsid=2` configs, `fsid=3` games) — catches a dropped export
+   where the bind looks fine locally but clients can't mount (the incident fix
+   was `exportfs -ra`). LAN nodes reach games through `/media/games`; `fsid=3`
+   exports `/exports/games` to cyl-mitx, which is not on `fsid=1` or `fsid=2`.
 
 This is **advisory**: it logs and emits metrics but never triggers the array
 lockdown, because a stale export is a *serving* problem, not a drive failure. It

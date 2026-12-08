@@ -30,7 +30,7 @@ NFS_KERNEL_EXPORTS="${NFS_KERNEL_EXPORTS:-/proc/fs/nfs/exports}"
 NFS_STAT_TIMEOUT="${NFS_STAT_TIMEOUT:-10}"
 NFS_EXPORT_BINDS=("/exports/media" "/exports/configs" "/exports/games")
 # fsid=0 is implied; /exports/games has no fsid of its own.
-NFS_EXPECTED_FSIDS=("1" "2")
+NFS_EXPECTED_FSIDS=("1" "2" "3")
 
 MOUNTS=() ROLES=() DISKS=() SERIALS=()
 

@@ -34,7 +34,7 @@ spec:
 
 ---
 # Same share via homelab's Tailscale IP, for the backup CronJob once cyl-mitx is off the LAN.
-# PV spec.nfs is immutable, hence a second PV. Needs mitx's Tailscale IP in config/system-configs/exports.
+# PV spec.nfs is immutable, hence a second PV. mitx may only mount the games export (fsid=3).
 apiVersion: v1
 kind: PersistentVolume
 metadata:
@@ -51,7 +51,7 @@ spec:
     - hard
   nfs:
     server: 100.93.141.39
-    path: /media/games
+    path: /games
 
 ---
 apiVersion: v1

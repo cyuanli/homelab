@@ -65,7 +65,7 @@ Physical: /mnt/data1..4 (SnapRAID data drives, ext4)   /srv/app-storage (OS SSD)
 MergerFS: /media/data (unified pool, ~6.8 TB)                  (fsid=2)
               ↓
    bind → /exports/media   (fsid=1)  → K8s PVs (bulk media, Nextcloud, Immich library)
-   bind → /exports/games              → K8s PVs (Minecraft backups, via pseudo-root)
+   bind → /exports/games   (fsid=3)  → cyl-mitx's Minecraft backup PV
 ```
 
 Split by workload: bulk, read-heavy data sits on the MergerFS HDD pool;
