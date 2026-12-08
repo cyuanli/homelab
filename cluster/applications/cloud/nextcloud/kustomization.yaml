@@ -4,7 +4,7 @@ kind: Kustomization
 namespace: cloud
 
 resources:
-  - secrets.yaml
+  - secrets.sops.yaml
   - postgres.yaml
   - redis.yaml
   - storage-pvs.yaml

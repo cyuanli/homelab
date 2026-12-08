@@ -4,7 +4,7 @@ kind: Kustomization
 namespace: cloud
 
 resources:
-  - secrets.yaml
+  - secrets.sops.yaml
   - postgres.yaml
   - redis.yaml
   - storage-pvs.yaml
@@ -13,6 +13,15 @@ resources:
   - storage-cache-pvcs.yaml
   - ingress.yaml
   - middleware.yaml
+  - helmrelease.yaml
+configMapGenerator:
+  - name: immich-values
+    files:
+      - values.yaml=values.yaml
+    options:
+      disableNameSuffixHash: true
+      labels:
+        reconcile.fluxcd.io/watch: Enabled
 
 # Live selectors are app only; selectors are immutable
 labels:
