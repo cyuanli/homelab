@@ -34,7 +34,7 @@ Internet → VPS (Nginx) → Tailscale Tunnel → K3s Cluster (Traefik) → Appl
 2. Create node config: `cp config/templates/node-config.env.template nodes/$(hostname)/config.env.local`
 3. Edit config with your domain, email, and Tailscale auth key
 4. Run Ansible playbooks for system setup and K3s install (see [Installation Guide](docs/INSTALLATION.md))
-5. Deploy apps: `./scripts/homelab.sh deploy`
+5. Bootstrap Flux, which deploys everything in `cluster/` from Git (see [Installation Guide](docs/INSTALLATION.md))
 6. Verify: `./scripts/homelab.sh status`
 
 For detailed setup instructions, see [Installation Guide](docs/INSTALLATION.md).
@@ -43,6 +43,7 @@ For detailed setup instructions, see [Installation Guide](docs/INSTALLATION.md).
 
 ```
 homelab/
+├── clusters/homelab/          # Flux entry point: what it deploys, in which order
 ├── cluster/                    # K3s manifests
 │   ├── applications/          # Application deployments
 │   │   ├── automation/       # Home Assistant, MariaDB, Mosquitto, Zigbee2MQTT
@@ -67,9 +68,10 @@ homelab/
 └── vps/                       # VPS reverse proxy setup
 ```
 
-Note: `cluster/manifests/` holds cluster bootstrap resources applied with plain
-`kubectl apply`; `cluster/applications/` holds per-app Kustomize overlays and
-Helm values.
+[Flux](https://fluxcd.io) deploys `cluster/`: a push to `main` is a deploy.
+`cluster/manifests/` and `cluster/infrastructure/` hold cluster-wide resources,
+`cluster/applications/` per-app Kustomize overlays and HelmReleases. See
+[Operations](docs/OPERATIONS.md#deploying-changes-flux).
 
 ## Script Usage
 
@@ -81,18 +83,10 @@ ansible-playbook playbooks/packages.yml --ask-become-pass
 ansible-playbook playbooks/k3s.yml --ask-become-pass
 # See docs/INSTALLATION.md for full list
 
-# Shell scripts (app deployment + management)
-./scripts/homelab.sh deploy        # Deploy the script-managed stacks
-./scripts/homelab.sh deploy media  # Deploy specific stack
-./scripts/homelab.sh status        # Cluster health check
+# Shell scripts (management)
+./scripts/homelab.sh status        # Cluster and Flux health
 ./scripts/homelab.sh logs <svc>    # View service logs
 ```
-
-`homelab.sh deploy` covers only the components `deploy-applications.sh` knows
-about: `infrastructure`, `cloud`, `media`, `location` (behind
-`ENABLE_LOCATION_SERVICES`) and `utilities`. The **automation**, **games**
-and **monitoring** stacks are deployed separately with `kubectl apply
--k` or Helm — see the per-app READMEs and [Installation](docs/INSTALLATION.md).
 
 ## Adding Nodes
 

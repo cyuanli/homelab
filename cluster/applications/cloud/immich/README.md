@@ -63,50 +63,16 @@ database is the container path (`/data/library/...`); strip `/data` and prepend
 > encoded video** — not just pointing at empty mounts, which would orphan what
 > is already there. Until then, treat the four extra PVCs as dead weight.
 
-## Pre-Deployment Steps
-
-1. **Generate strong passwords**:
-   ```bash
-   openssl rand -base64 32
-   ```
-
-2. **Update secrets**:
-   Edit `secrets.yaml` and replace `CHANGE_ME_STRONG_PASSWORD` with your generated passwords.
-
 ## Deployment
 
-Immich is split across two tools: **Kustomize** owns the supporting resources
-(secrets, PVs/PVCs, PostgreSQL, Redis, ingress, middlewares) and **Helm** owns
-the Immich application itself.
+Flux deploys everything in this folder (the `cloud` Kustomization in
+`clusters/homelab/apps.yaml`): the supporting resources (PVs/PVCs, PostgreSQL,
+Redis, ingress, middlewares, secrets) and `helmrelease.yaml`, which installs the
+chart from `oci://ghcr.io/immich-app/immich-charts/immich` with `values.yaml`.
 
-1. **Apply the supporting resources with Kustomize** — this covers everything in
-   `kustomization.yaml`, including the ingress and middlewares:
-   ```bash
-   kubectl apply -k cluster/applications/cloud/immich/
-   ```
-
-   Or individually:
-   ```bash
-   kubectl apply -f cluster/applications/cloud/immich/secrets.yaml
-   kubectl apply -f cluster/applications/cloud/immich/storage-pvs.yaml
-   kubectl apply -f cluster/applications/cloud/immich/storage-pvcs.yaml
-   kubectl apply -f cluster/applications/cloud/immich/storage-cache-pvs.yaml
-   kubectl apply -f cluster/applications/cloud/immich/storage-cache-pvcs.yaml
-   kubectl apply -f cluster/applications/cloud/immich/postgres.yaml
-   kubectl apply -f cluster/applications/cloud/immich/redis.yaml
-   kubectl apply -f cluster/applications/cloud/immich/middleware.yaml
-   kubectl apply -f cluster/applications/cloud/immich/ingress.yaml
-   ```
-
-2. **Deploy Immich via Helm**:
-   ```bash
-   # The HTTP chart repo is gone; the chart is published as OCI
-   helm upgrade --install immich oci://ghcr.io/immich-app/immich-charts/immich \
-       --version 0.13.4 \
-       --namespace cloud \
-       --values cluster/applications/cloud/immich/values.yaml \
-       --wait
-   ```
+Passwords live in `secrets.sops.yaml`; edit with
+`sops cluster/applications/cloud/immich/secrets.sops.yaml` (new ones:
+`openssl rand -base64 32`).
 
 ## Access
 
@@ -126,13 +92,7 @@ the Immich application itself.
 Machine learning is **enabled** (`machine-learning.enabled: true` in
 `values.yaml`); the `immich-machine-learning` deployment runs in the `cloud`
 namespace. To disable it and reclaim the resources, set `enabled: false` and
-upgrade the release:
-
-```bash
-helm upgrade immich oci://ghcr.io/immich-app/immich-charts/immich --version 0.13.4 \
-    --namespace cloud \
-    --values cluster/applications/cloud/immich/values.yaml
-```
+push; Flux upgrades the release.
 
 ## Monitoring
 
@@ -168,19 +128,17 @@ Important data to backup:
 The chart does not track Immich releases: bump `tag` in `values.yaml`, read
 every release note in between, then:
 
-```bash
-# 1. Stop the server so no old pod runs against a migrating schema
-kubectl -n cloud scale deploy/immich-server --replicas=0
-# 2. Fresh dump (see scripts/backup-databases.sh for a copy-out that survives
-#    the nvidia notice aspiree17 prepends to kubectl exec stdout)
-# 3. Dry run, then upgrade (sets replicas back to 1)
-helm upgrade immich oci://ghcr.io/immich-app/immich-charts/immich --version <chart> \
-    --namespace cloud \
-    --values cluster/applications/cloud/immich/values.yaml --dry-run=server
-helm upgrade immich oci://ghcr.io/immich-app/immich-charts/immich --version <chart> \
-    --namespace cloud \
-    --values cluster/applications/cloud/immich/values.yaml --wait --timeout 9m
-```
+1. Stop the server so no old pod runs against a migrating schema:
+   ```bash
+   flux suspend helmrelease immich -n cloud
+   kubectl -n cloud scale deploy/immich-server --replicas=0
+   ```
+2. Fresh dump (see `scripts/backup-databases.sh` for a copy-out that survives
+   the nvidia notice aspiree17 prepends to `kubectl exec` stdout).
+3. Commit and push the new tag (a chart bump is `ref.tag` in
+   `helmrelease.yaml`), then `flux resume helmrelease immich -n cloud`. The
+   upgrade sets replicas back to 1; follow it with
+   `flux get helmrelease immich -n cloud` and `flux events -n cloud`.
 
 Chart 0.13+ validates values against a schema: `helm lint` on the pulled chart
 with these values catches rejected keys before the upgrade.

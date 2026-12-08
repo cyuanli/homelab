@@ -93,8 +93,9 @@ kubectl logs -n infrastructure -l app=traefik --prefix --tail=50
 # Restart K3s
 sudo systemctl restart k3s
 
-# Redeploy all applications
-./scripts/homelab.sh deploy
+# Re-sync everything from Git
+flux reconcile source git flux-system
+flux get kustomizations
 ```
 
 ## Collecting Debug Info

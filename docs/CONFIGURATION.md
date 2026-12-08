@@ -40,7 +40,6 @@ PGID="1000"
 TIMEZONE="Europe/Zurich"
 
 # Feature flags (read by scripts/)
-ENABLE_LOCATION_SERVICES="true"   # gates OwnTracks in deploy-applications.sh
 ENABLE_DISK_MONITORING="true"
 ENABLE_BACKUP_MONITORING="true"
 ENABLE_TRAEFIK_DASHBOARD="false"
@@ -97,10 +96,11 @@ manager; without it nothing can be decrypted.
 
 ```bash
 sops cluster/applications/<app>/secrets.sops.yaml   # edit in $EDITOR, re-encrypts on save
-sops -d cluster/applications/<app>/secrets.sops.yaml | kubectl apply -f -
 ```
 
-Until Flux decrypts them, the kustomizations of hermes, immich, nextcloud, mariadb and owntracks still
-read a gitignored plaintext `secrets.yaml`: regenerate it with
-`sops -d secrets.sops.yaml > secrets.yaml` after every edit, never the other way round. New secrets go
-straight into a `secrets.sops.yaml`; `secrets.yaml.template` files show the expected keys.
+Commit and push: Flux decrypts them with the same key, stored in the cluster as the `sops-age` secret in
+`flux-system` (see [Installation](INSTALLATION.md)). Pods read env vars only at start, so delete the
+pod after Flux has applied a changed secret. A new secret is a `secrets.sops.yaml` listed in the app's
+`kustomization.yaml`; create it with `sops -e -i` on a plain file of that name (the `.sops.yaml` rule
+matches it). `secrets.yaml.template` files show the expected keys; plaintext `secrets.yaml` is
+gitignored and should not exist.

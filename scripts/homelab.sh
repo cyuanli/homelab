@@ -13,10 +13,7 @@ Homelab Management Script
 
 Usage: $0 [command] [options]
 
-${BLUE}Deployment Commands:${NC}
-  deploy [component]     - Deploy applications (infrastructure, cloud, media, etc.)
-  restart [component]    - Restart applications
-  delete [component]     - Delete applications
+Apps are deployed by Flux from the Git repo, see docs/OPERATIONS.md.
 
 ${BLUE}Management Commands:${NC}
   status                 - Show cluster and service status
@@ -30,8 +27,6 @@ ${BLUE}Utility Commands:${NC}
   help                   - Show this help message
 
 ${BLUE}Examples:${NC}
-  $0 deploy                       # Deploy all apps (requires Ansible + K3s first)
-  $0 deploy media                 # Deploy media stack
   $0 status                       # Show status
   $0 nodes add worker1            # Add cluster node
   $0 monitor status               # Check monitoring status
@@ -51,78 +46,6 @@ validate_environment() {
     fi
 
     load_config
-}
-
-run_setup_all() {
-    log_step "Deploying all applications"
-
-    check_not_root
-
-    log_info "This will deploy all applications (Ansible playbooks + K3s must be set up first)"
-
-    if [[ "${1:-}" != "--yes" ]]; then
-        echo ""
-        log_warning "This process will:"
-        echo "  - Deploy infrastructure (Traefik, storage)"
-        echo "  - Deploy all applications (Cloud, Media, etc.)"
-        echo "  - Configure monitoring systems"
-        echo ""
-        echo -n "Continue? (y/N): "
-        read -r response
-        if [[ ! "$response" =~ ^[Yy]$ ]]; then
-            log_info "Setup cancelled"
-            exit 0
-        fi
-    fi
-
-    local start_time=$(date +%s)
-
-    "$SCRIPT_DIR/deploy-applications.sh" all deploy
-
-    local end_time=$(date +%s)
-    local duration=$((end_time - start_time))
-    local duration_formatted=$(printf "%02d:%02d:%02d" $((duration/3600)) $((duration%3600/60)) $((duration%60)))
-
-    cat << EOF
-
-${GREEN}🎉 Homelab setup completed successfully!${NC}
-
-${BLUE}Setup completed in: $duration_formatted${NC}
-
-${BLUE}Your homelab is now ready! 🚀${NC}
-
-${BLUE}Service URLs:${NC}
-EOF
-
-    if [[ -n "${DOMAIN:-}" ]]; then
-        echo "  - Traefik Dashboard: https://traefik.$DOMAIN"
-        echo "  - Nextcloud: https://nextcloud.$DOMAIN"
-        echo "  - qBittorrent: https://qbittorrent.$DOMAIN"
-        echo "  - Prowlarr: https://prowlarr.$DOMAIN"
-        echo "  - Sonarr: https://sonarr.$DOMAIN"
-        echo "  - Radarr: https://radarr.$DOMAIN"
-        echo "  - Jellyfin: https://jellyfin.$DOMAIN"
-        if [[ "${ENABLE_LOCATION_SERVICES:-false}" == "true" ]]; then
-            echo "  - Owntracks: https://owntracks.$DOMAIN"
-        fi
-    fi
-
-    cat << EOF
-
-${BLUE}Next steps:${NC}
-  1. Configure your services through their web interfaces
-  2. Check status: ${CYAN}$0 status${NC}
-  3. Monitor storage: ${CYAN}$0 monitor status${NC}
-
-${BLUE}Management:${NC}
-  - Add nodes: ${CYAN}$0 nodes add [hostname]${NC}
-  - View logs: ${CYAN}$0 logs [service]${NC}
-
-EOF
-}
-
-run_deploy() {
-    "$SCRIPT_DIR/deploy-applications.sh" "$@"
 }
 
 run_nodes() {
@@ -194,8 +117,9 @@ show_status() {
         kubectl get nodes -o wide 2>/dev/null || echo "  Unable to connect to cluster"
 
         echo ""
-        log_info "Applications:"
-        "$SCRIPT_DIR/deploy-applications.sh" status 2>/dev/null || echo "  Unable to get application status"
+        log_info "Flux:"
+        flux get kustomizations 2>/dev/null || echo "  flux CLI missing or Flux not reachable"
+        flux get helmreleases -A 2>/dev/null || true
     else
         echo "  - K3s: ${RED}Not running${NC}"
     fi
@@ -293,12 +217,6 @@ main() {
     shift || true
 
     case "$command" in
-        "setup-all")
-            run_setup_all "$@"
-            ;;
-        "deploy"|"restart"|"delete")
-            run_deploy "$command" "$@"
-            ;;
         "status")
             show_status
             ;;

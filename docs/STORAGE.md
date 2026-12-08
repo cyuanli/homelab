@@ -886,11 +886,7 @@ showmount -e 192.168.1.94  # Replace with your storage node IP
 
 We use native Kubernetes NFS volumes (`spec.nfs`) instead of a CSI driver for simplicity and reliability.
 
-**Deploy infrastructure (part of post-install bootstrapping, see INSTALLATION.md):**
-```bash
-# Deploy NFS direct StorageClass
-kubectl apply -k cluster/infrastructure/storage/
-```
+Flux deploys it (the `storage-classes` Kustomization in `clusters/homelab/infrastructure.yaml`).
 
 **Verify deployment:**
 ```bash
@@ -902,12 +898,10 @@ kubectl get storageclass nfs-direct
 
 Static PV provisioning for media applications:
 
-```bash
-# Create PVs and PVCs for media stack
-kubectl apply -f cluster/applications/media-stack/storage/media-pvs.yaml
-kubectl apply -f cluster/applications/media-stack/storage/media-pvcs.yaml
+They are in `cluster/applications/media-stack/storage/`, deployed by Flux with the rest of the
+media stack. Verify they are bound:
 
-# Verify all PVCs are bound
+```bash
 kubectl get pv,pvc -n media
 ```
 
@@ -1101,16 +1095,8 @@ After NFS setup, media services (Jellyfin, Sonarr, Radarr, Prowlarr, qBittorrent
 - Use persistent configs stored on NFS
 - Distribute load across cluster
 
-**Deploy media stack:**
-```bash
-./scripts/deploy-applications.sh media deploy
-```
-
-The deployment will automatically:
-1. Create NFS-backed PVs and PVCs
-2. Deploy all media services
-3. Distribute pods across available nodes
-4. Mount NFS volumes as needed
+Flux deploys the media stack (the `media` Kustomization): the NFS-backed PVs and PVCs and
+all media services, spread across the available nodes.
 
 **Verify distributed deployment:**
 ```bash

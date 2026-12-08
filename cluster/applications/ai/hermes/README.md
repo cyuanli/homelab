@@ -38,8 +38,9 @@ doesn't dedupe in borg.
    curl -s -X POST https://matrix.org/_matrix/client/v3/login -H 'Content-Type: application/json' \
      -d '{"type":"m.login.password","identifier":{"type":"m.id.user","user":"<bot>"},"password":"<pw>","initial_device_display_name":"hermes"}'
    ```
-2. `cp secrets.yaml.template secrets.yaml` and fill in the token, recovery key and your own Matrix ID.
-3. `kubectl apply -k cluster/applications/ai/hermes`
+2. Put the token, recovery key and your own Matrix ID into `secrets.sops.yaml` with
+   `sops cluster/applications/ai/hermes/secrets.sops.yaml` (`secrets.yaml.template` explains the keys).
+3. Commit and push; Flux deploys it (the `hermes` Kustomization in `clusters/homelab/apps.yaml`).
 4. One-time setup inside the pod (persists on the volume):
 
 ```bash
@@ -79,8 +80,9 @@ If encryption breaks, get a new token (new device) and delete
 
 `claude auth login` sessions expire and can't be renewed, so Hermes authenticates with
 `CLAUDE_CODE_OAUTH_TOKEN` in `hermes-env` instead: a 1-year token from `claude setup-token`
-(current one created 2026-12-06). To renew, run `claude setup-token`, `sops secrets.sops.yaml`, then `sops -d secrets.sops.yaml > secrets.yaml`,
-`kubectl apply -k`, then `kubectl -n ai rollout restart deploy/hermes`.
+(current one created 2026-12-06). To renew, run `claude setup-token`, put it in with
+`sops secrets.sops.yaml`, commit and push, then `kubectl -n ai delete pod -l app=hermes,app.kubernetes.io/component=ai`
+once Flux has synced: the env var is only read at start.
 
 Turn off **extra usage** at claude.ai/settings/usage, otherwise overflow bills pay-as-you-go.
 
@@ -182,5 +184,5 @@ To restart only the gateway (no image pull, sidecars untouched):
 `kubectl -n ai exec deploy/hermes -c hermes -- su hermes -s /bin/sh -c 'hermes gateway restart'`.
 Logs: `/opt/data/logs/gateways/default/current`.
 
-`kubectl -n ai rollout restart deploy/hermes` pulls the latest image. The `claude` CLI does not
+To upgrade, bump the image tag in `hermes.yaml` and push. The `claude` CLI does not
 update with the image; rerun the `npm install` and `install.cjs` lines.

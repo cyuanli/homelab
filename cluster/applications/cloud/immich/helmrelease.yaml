@@ -22,6 +22,7 @@ metadata:
   namespace: cloud
 spec:
   interval: 1h
+  timeout: 9m
   releaseName: immich
   chartRef:
     kind: OCIRepository

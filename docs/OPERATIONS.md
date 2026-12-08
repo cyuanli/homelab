@@ -8,21 +8,51 @@ kubectl get pods -A              # All pods
 kubectl logs -n <ns> deployment/<svc> --tail=50  # Service logs
 ```
 
-## Service Management
+## Deploying changes (Flux)
+
+[Flux](https://fluxcd.io) deploys the repo: a push to `main` is a deploy. It polls
+GitHub every minute and syncs each app every 10 minutes and on every new commit.
 
 ```bash
-# Restart a service
-kubectl rollout restart deployment/<service> -n <namespace>
-
-# Scale down (stop)
-kubectl scale deployment/<service> -n <namespace> --replicas=0
-
-# Scale up
-kubectl scale deployment/<service> -n <namespace> --replicas=1
-
-# Redeploy
-kubectl apply -k cluster/applications/<category>/<service>/
+flux get kustomizations                              # sync state per app
+flux get helmreleases -A
+flux reconcile kustomization <name> --with-source    # sync now
+flux events -A --types=Warning                       # why a sync failed
 ```
+
+- `clusters/homelab/` is the entry point. `infrastructure.yaml` and `apps.yaml`
+  hold one Flux Kustomization per folder under `cluster/`; `flux-system/` is Flux
+  itself (`flux install --export` for 2.10.1).
+- Helm charts are HelmReleases next to their values file. Bump `version:` in the
+  HelmRelease (Immich: `ref.tag` in its OCIRepository). The values file becomes a
+  ConfigMap that Flux watches, so editing it upgrades the release.
+- Secrets are `secrets.sops.yaml`, decrypted by Flux (see
+  [Configuration](CONFIGURATION.md)).
+- **Pruning is on:** removing an object from Git deletes it at the next sync.
+  Namespaces, PVs, PVCs and HelmReleases never prune
+  (`kustomize.toolkit.fluxcd.io/prune: disabled`, set in
+  `clusters/homelab/kustomization.yaml` and on each HelmRelease), because a
+  HelmRelease delete runs `helm uninstall`. Removing a whole Flux Kustomization
+  leaves its objects in place (`deletionPolicy: Orphan`).
+- Alerts: `FluxReconciliationFailed` (not Ready for 15 minutes) and
+  `FluxSuspendedTooLong` (24 hours).
+- Not in Flux: Minecraft (`games`, held until the cyl-mitx rejoin), cert-manager
+  itself, and everything on the hosts (Ansible).
+
+### Hand changes during maintenance
+
+Flux reverts hand changes to anything it manages at the next sync: `kubectl
+scale`, `edit`, `apply`, `helm upgrade`, even `kubectl rollout restart` (it
+drops the restart annotation, which restarts the pods a second time). Suspend
+first, then commit the end state:
+
+```bash
+flux suspend kustomization <name>     # HelmRelease: flux suspend helmrelease <name> -n <ns>
+# ... scale, edit, upgrade ...
+flux resume kustomization <name>      # after the end state is committed
+```
+
+To just restart a pod, delete it: `kubectl delete pod -n <ns> <pod>`.
 
 ## Node Management
 
@@ -319,6 +349,7 @@ borgmatic list                              # find the archive
 borgmatic extract --archive <archive> --path media/data/db-dumps/immich.sql
 
 # 2. Stop the consumers so nothing writes during the restore
+flux suspend helmrelease immich -n cloud
 kubectl scale -n cloud deployment/immich-server deployment/immich-machine-learning --replicas=0
 
 # 3. Restore
@@ -326,9 +357,8 @@ kubectl exec -i -n cloud immich-postgres-0 -- \
   psql --username=immich --dbname=immich --single-transaction --set ON_ERROR_STOP=on \
   < immich.sql
 
-# 4. Bring it back
-kubectl scale -n cloud deployment/immich-server --replicas=1
-kubectl scale -n cloud deployment/immich-machine-learning --replicas=1
+# 4. Bring it back (Flux restores the replicas)
+flux resume helmrelease immich -n cloud
 ```
 
 > ⚠️ **Immich `search_path` caveat.** If the restore fails on the vector
@@ -615,11 +645,8 @@ and from `monitor-storage.sh`. It uses the host network on port 9633 (opened in
 `playbooks/ufw.yml`), so cyl-mitx is scraped even without pod networking. It exports raw SMART attributes, not the
 `smartctl -H` verdict.
 
-```bash
-helm upgrade --install smartctl-exporter prometheus-community/prometheus-smartctl-exporter \
-  --version 0.19.2 -n monitoring \
-  -f cluster/applications/monitoring/smartctl-exporter-values.yaml
-```
+Deployed by Flux as a HelmRelease (`smartctl-exporter-helmrelease.yaml`, values in
+`smartctl-exporter-values.yaml`).
 
 > ⚠️ **`smartctl -H` does not detect a dying drive.** `Current_Pending_Sector`
 > is an `Old_age` attribute with threshold `000`, so `-H` reports `PASSED` at
@@ -682,8 +709,9 @@ https://doc.traefik.io/traefik/migrate/v3/ for every version in between.
    curl -s https://raw.githubusercontent.com/traefik/traefik/$V/docs/content/reference/dynamic-configuration/kubernetes-crd-rbac.yml
    ```
 2. One node first. The VPS round-robins across all three, so the others keep
-   serving:
+   serving. Suspend Flux, or it reverts the next two commands:
    ```bash
+   flux suspend kustomization traefik
    kubectl patch ds -n infrastructure traefik -p '{"spec":{"updateStrategy":{"type":"OnDelete","rollingUpdate":null}}}'
    kubectl set image -n infrastructure ds/traefik traefik=traefik:$V
    kubectl delete -n infrastructure pod -l app=traefik --field-selector spec.nodeName=cyl-optiplex9020
@@ -692,8 +720,9 @@ https://doc.traefik.io/traefik/migrate/v3/ for every version in between.
    `curl --resolve drive.cliff.li:443:192.168.1.92 https://drive.cliff.li/`,
    and compare with a node still on the old version. Then delete the other
    pods one at a time.
-4. Restore the strategy:
-   `kubectl patch ds -n infrastructure traefik -p '{"spec":{"updateStrategy":{"type":"RollingUpdate","rollingUpdate":{"maxUnavailable":1,"maxSurge":0}}}}'`
+4. Set the image in `traefik-deployment.yaml`, commit, push, then
+   `flux resume kustomization traefik`. That also restores the RollingUpdate
+   strategy.
 
 ## VPS Proxy
 
@@ -805,10 +834,11 @@ The entrypoint runs `occ upgrade` on startup.
 
 1. Dump the DB and tar `/var/www/html/config` to `/media/data/backups/`.
 2. Scale to 0 first. The rollout strategy is `RollingUpdate`, so otherwise the
-   upgrading pod runs alongside the old one.
-3. Set `newTag` for `nextcloud` in `cluster/applications/cloud/nextcloud/kustomization.yaml`
-   and `kubectl apply -k cluster/applications/cloud/nextcloud`. That also scales
-   it back to 1 (the manifest's `replicas`).
+   upgrading pod runs alongside the old one:
+   `flux suspend kustomization cloud && kubectl scale -n cloud deploy/nextcloud --replicas=0`.
+3. Set `newTag` for `nextcloud` in `cluster/applications/cloud/nextcloud/kustomization.yaml`,
+   commit, push, then `flux resume kustomization cloud`. Flux applies the new tag
+   and scales it back to 1 (the manifest's `replicas`).
 4. Check `kubectl logs --previous` too: a failed upgrade exits (code 5),
    restarts, and leaves maintenance mode on.
 

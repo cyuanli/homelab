@@ -7,7 +7,9 @@
   still work there.
 - Tailscale account ([tailscale.com](https://tailscale.com))
 - Domain name (for SSL certificates)
-- Ansible on the control machine, plus `kubectl` and `helm` for the K8s steps
+- Ansible on the control machine, plus `kubectl`, the `flux` CLI (2.10.1) and `sops`
+  for the K8s steps, and the age key (`~/.config/sops/age/keys.txt`, copy in the
+  password manager)
 - VPS with public IP (optional, for external access)
 
 Current cluster runs K3s `v1.36.7+k3s1` with containerd `2.3.7-k3s1.36`.
@@ -94,28 +96,16 @@ Scheduling rules key off node labels:
 kubectl apply -f nodes/<hostname>/labels.yaml
 ```
 
-### Bootstrap K8s Infrastructure (first server only)
+### Bootstrap (first server only)
 
-After K3s is running, apply the core K8s manifests:
-
-```bash
-kubectl apply -k cluster/manifests/namespaces/
-kubectl apply -k cluster/manifests/storage/
-kubectl apply -k cluster/infrastructure/storage/
-kubectl apply -k cluster/infrastructure/priority-classes/
-kubectl apply -k cluster/manifests/traefik/
-```
-
-cert-manager itself is **not** vendored in this repo — only the ClusterIssuers
-are. Install it first, then apply the issuers (which reference `ACME_EMAIL` and
-your domain). The running cluster has `v1.21.3` installed from the upstream
-static manifest (there is no cert-manager Helm release). Upgrade one minor
-version at a time and read each upgrade note:
+Two things Flux doesn't install come first. cert-manager itself is **not**
+vendored in this repo, only its ClusterIssuers are. The running cluster has
+`v1.21.3` from the upstream static manifest (there is no cert-manager Helm
+release). Upgrade one minor version at a time and read each upgrade note:
 
 ```bash
 kubectl apply -f https://github.com/cert-manager/cert-manager/releases/download/v1.21.3/cert-manager.yaml
 kubectl -n cert-manager rollout status deploy/cert-manager
-kubectl apply -k cluster/manifests/cert-manager/
 ```
 
 k3s runs with `--disable local-storage`, so local-path-provisioner is installed
@@ -125,54 +115,34 @@ from its upstream manifest (`v0.0.38`):
 kubectl apply -f https://raw.githubusercontent.com/rancher/local-path-provisioner/v0.0.38/deploy/local-path-storage.yaml
 ```
 
-### Deploy Applications
-
-Script-managed stacks (`infrastructure`, `cloud`, `media`, `location`,
-`utilities`):
+Then Flux, which deploys everything else from `clusters/homelab/` in dependency
+order (namespaces, storage, Traefik, issuers, apps, monitoring):
 
 ```bash
-./scripts/homelab.sh deploy
+# 1. Flux controllers and CRDs. The GitRepository/Kustomization at the end are
+#    rejected until the CRDs are established; step 3 applies them.
+kubectl apply -k clusters/homelab/flux-system
+# 2. The age key, so Flux can decrypt secrets.sops.yaml
+kubectl -n flux-system create secret generic sops-age \
+  --from-file=age.agekey=$HOME/.config/sops/age/keys.txt
+# 3. Again, now that the CRDs exist
+kubectl apply -k clusters/homelab/flux-system
+flux get kustomizations --watch
 ```
 
-The remaining stacks are applied directly. Helm-based ones need their repo added
-first:
+The repo is public, so the GitRepository needs no credentials. Flux upgrades are
+`flux install --export > clusters/homelab/flux-system/gotk-components.yaml`
+with the new CLI, then commit and push.
 
-```bash
-# Automation — namespace, MariaDB, Mosquitto, Zigbee2MQTT, plus Home
-# Assistant's PVs/PVCs and ingress (the parent kustomization includes them all)
-kubectl apply -k cluster/applications/automation/
-
-# Home Assistant itself is a Helm release on top of the above
-helm repo add pajikos http://pajikos.github.io/home-assistant-helm-chart/
-# The chart's appVersion is the HA version: pin it, and read every release's
-# backward-incompatible changes before bumping
-helm upgrade --install home-assistant pajikos/home-assistant --version 0.3.93 -n automation \
-  -f cluster/applications/automation/home-assistant/values.yaml
-
-# Monitoring
-helm repo add prometheus-community https://prometheus-community.github.io/helm-charts
-# Must exist before the install: Alertmanager mounts it. claude-investigate reads it too.
-sops -d cluster/applications/monitoring/secrets.sops.yaml | kubectl apply -f -
-# Helm never upgrades CRDs: on any bump that changes them (93.1 -> 93.6 did), first apply the new chart's
-# charts/crds/crds/ with `kubectl apply --server-side --force-conflicts`.
-helm upgrade --install kube-prometheus-stack prometheus-community/kube-prometheus-stack \
-  --version 93.6.1 \
-  -n monitoring -f cluster/applications/monitoring/kube-prometheus-stack-values.yaml
-helm upgrade --install prometheus-blackbox-exporter prometheus-community/prometheus-blackbox-exporter \
-  --version 11.21.3 \
-  -n monitoring -f cluster/applications/monitoring/blackbox-exporter-values.yaml
-kubectl apply -k cluster/applications/monitoring/
-
-# Games — see cluster/applications/games/minecraft/README.md
-# Immich — see cluster/applications/cloud/immich/README.md
-```
+Minecraft (`games`) is not in Flux yet: see
+`cluster/applications/games/minecraft/README.md`.
 
 ### Verify
 
 ```bash
 ./scripts/homelab.sh status
 kubectl get pods -A
-helm list -A
+flux get all -A
 ```
 
 

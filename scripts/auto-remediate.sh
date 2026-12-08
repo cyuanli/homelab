@@ -101,7 +101,9 @@ echo "$ALERTS_JSON" | jq -r '.[].labels.instance // empty' | while read -r insta
     fi
 
     log_warning "Restarting deployment/$deployment in namespace $namespace (alert instance: $instance_url)"
-    if kubectl rollout restart "deployment/$deployment" -n "$namespace"; then
+    # rollout restart, under the one field manager Flux doesn't revert
+    if kubectl patch "deployment/$deployment" -n "$namespace" --field-manager=flux-client-side-apply \
+        -p "{\"spec\":{\"template\":{\"metadata\":{\"annotations\":{\"kubectl.kubernetes.io/restartedAt\":\"$(date -Iseconds)\"}}}}}"; then
         set_cooldown "$deployment"
         log_success "Successfully restarted deployment/$deployment in namespace $namespace"
     else
