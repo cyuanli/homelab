@@ -76,8 +76,8 @@ the node_exporter textfile collector and routed by Alertmanager's built-in Disco
 ### HTTP Basic Auth
 
 Admin interfaces are protected by **Traefik `basicAuth` middlewares**, not a
-config file. Each is a `Middleware` CR plus a gitignored `secrets.yaml` holding
-the htpasswd hash:
+config file. Each is a `Middleware` CR plus a Secret in that app's `secrets.sops.yaml`
+(Prometheus's is in `monitoring/`) holding the htpasswd hash:
 
 | Middleware | Namespace | Protects |
 |------------|-----------|----------|
@@ -90,11 +90,17 @@ the docker-compose `$$` escaping or comma separation makes Traefik reject the mi
 
 ## Kubernetes Secrets
 
-Sensitive configs use `secrets.yaml` files (gitignored). Templates provided as `secrets.yaml.template`.
+Secrets live in the repo as `secrets.sops.yaml`, encrypted with [SOPS](https://github.com/getsops/sops)
+and age (rules in `.sops.yaml`; only `data`/`stringData` values are encrypted, names and keys stay
+readable). The age key is `~/.config/sops/age/keys.txt` on cyl-homelab, with a copy in the password
+manager; without it nothing can be decrypted.
 
 ```bash
-# Create secret from template
-cp secrets.yaml.template secrets.yaml
-# Edit with real values
-kubectl apply -f secrets.yaml
+sops cluster/applications/<app>/secrets.sops.yaml   # edit in $EDITOR, re-encrypts on save
+sops -d cluster/applications/<app>/secrets.sops.yaml | kubectl apply -f -
 ```
+
+Until Flux decrypts them, the kustomizations of hermes, immich, nextcloud, mariadb and owntracks still
+read a gitignored plaintext `secrets.yaml`: regenerate it with
+`sops -d secrets.sops.yaml > secrets.yaml` after every edit, never the other way round. New secrets go
+straight into a `secrets.sops.yaml`; `secrets.yaml.template` files show the expected keys.

@@ -79,7 +79,7 @@ If encryption breaks, get a new token (new device) and delete
 
 `claude auth login` sessions expire and can't be renewed, so Hermes authenticates with
 `CLAUDE_CODE_OAUTH_TOKEN` in `hermes-env` instead: a 1-year token from `claude setup-token`
-(current one created 2026-12-06). To renew, run `claude setup-token`, update `secrets.yaml`,
+(current one created 2026-12-06). To renew, run `claude setup-token`, `sops secrets.sops.yaml`, then `sops -d secrets.sops.yaml > secrets.yaml`,
 `kubectl apply -k`, then `kubectl -n ai rollout restart deploy/hermes`.
 
 Turn off **extra usage** at claude.ai/settings/usage, otherwise overflow bills pay-as-you-go.

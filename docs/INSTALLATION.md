@@ -153,8 +153,7 @@ helm upgrade --install home-assistant pajikos/home-assistant --version 0.3.93 -n
 helm repo add prometheus-community https://prometheus-community.github.io/helm-charts
 kubectl apply -f cluster/applications/monitoring/namespace.yaml
 # Must exist before the install: Alertmanager mounts it. claude-investigate reads it too.
-kubectl -n monitoring create secret generic alertmanager-discord-webhook \
-  --from-literal=webhook-url='https://discord.com/api/webhooks/...'
+sops -d cluster/applications/monitoring/secrets.sops.yaml | kubectl apply -f -
 # Helm never upgrades CRDs: on any bump that changes them (93.1 -> 93.6 did), first apply the new chart's
 # charts/crds/crds/ with `kubectl apply --server-side --force-conflicts`.
 helm upgrade --install kube-prometheus-stack prometheus-community/kube-prometheus-stack \
