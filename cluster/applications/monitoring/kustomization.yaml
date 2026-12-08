@@ -7,8 +7,26 @@ resources:
   - prometheus-rules-cluster-health.yaml
   - prometheus-rules-external-services.yaml
   - prometheus-rules-system-monitoring.yaml
+  - kube-prometheus-stack-helmrelease.yaml
+  - blackbox-exporter-helmrelease.yaml
   - smartctl-exporter-helmrelease.yaml
 configMapGenerator:
+  - name: kube-prometheus-stack-values
+    namespace: monitoring
+    files:
+      - values.yaml=kube-prometheus-stack-values.yaml
+    options:
+      disableNameSuffixHash: true
+      labels:
+        reconcile.fluxcd.io/watch: Enabled
+  - name: prometheus-blackbox-exporter-values
+    namespace: monitoring
+    files:
+      - values.yaml=blackbox-exporter-values.yaml
+    options:
+      disableNameSuffixHash: true
+      labels:
+        reconcile.fluxcd.io/watch: Enabled
   - name: smartctl-exporter-values
     namespace: monitoring
     files:
