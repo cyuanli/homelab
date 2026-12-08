@@ -61,6 +61,12 @@ write_metrics() {
 }
 
 main() {
+    # ExecStopPost: a killed or OOM'd run never reaches write_metrics itself
+    if [[ ${1:-} == stop-post ]]; then
+        [[ ${2:-} == success ]] || write_metrics 0
+        exit 0
+    fi
+
     if [[ $EUID -ne 0 ]]; then
         log_error "Must run as root to read every source"
         exit 1

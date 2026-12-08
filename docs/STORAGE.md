@@ -591,8 +591,8 @@ journalctl -u disk-monitor.service -n 20
   media errors on each disk (link resets alone do not count)
 
 **🚨 Immediate Response on ANY Drive Failure** (`lockdown_array()`), in order:
-1. **Disables `snapraid-runner.timer` and `borgmatic.timer`** - no sync against
-   a failing disk, no backups of a half-broken pool
+1. **Disables `snapraid-runner.timer`, `borgmatic.timer` and `ssd-mirror.timer`** -
+   no sync against a failing disk, no backups onto or of a half-broken pool
 2. **Scales to 0 / suspends every Deployment, StatefulSet and CronJob that
    mounts a PVC on the pool** (NFS PVs under `/media` or `/games`) and deletes
    their running Jobs. The list is computed from the cluster, not hardcoded;

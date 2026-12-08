@@ -17,7 +17,7 @@ RESTORE_FILE="$STATE_DIR/restore.sh"
 LOG_FILE="/var/log/disk-monitor.log"
 DRY_RUN="${DRY_RUN:-0}"
 LOCKDOWN_TIMEOUT="${LOCKDOWN_TIMEOUT:-180}"
-LOCKDOWN_TIMERS=("snapraid-runner.timer" "borgmatic.timer")
+LOCKDOWN_TIMERS=("snapraid-runner.timer" "borgmatic.timer" "ssd-mirror.timer")
 export KUBECONFIG="${KUBECONFIG:-/etc/rancher/k3s/k3s.yaml}"
 
 # PVs whose NFS path is under one of these (relative to the /exports pseudo-root) live on the pool.

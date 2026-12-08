@@ -11,3 +11,4 @@ IOSchedulingClass=best-effort
 IOSchedulingPriority=7
 Environment="KUBECONFIG=/etc/rancher/k3s/k3s.yaml"
 ExecStart=/home/cyl/homelab/scripts/backup-ssd-mirror.sh
+ExecStopPost=-/home/cyl/homelab/scripts/backup-ssd-mirror.sh stop-post $SERVICE_RESULT
