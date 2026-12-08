@@ -20,45 +20,21 @@ Host-level configuration is managed with Ansible. Run playbooks from the `ansibl
 
 ```bash
 cd ansible
-
-# System packages, firewall, directories, permissions, Tailscale
-ansible-playbook playbooks/update.yml --ask-become-pass
-ansible-playbook playbooks/packages.yml --ask-become-pass
-ansible-playbook playbooks/ufw.yml --ask-become-pass
-ansible-playbook playbooks/directories.yml --ask-become-pass
-ansible-playbook playbooks/user-permissions.yml --ask-become-pass
-ansible-playbook playbooks/tailscale.yml --ask-become-pass -e tailscale_authkey=tskey-auth-...
-
-# Docker/LXCFS, K8s tools, NFS, systemd timers
-ansible-playbook playbooks/docker.yml --ask-become-pass
-ansible-playbook playbooks/k8s-tools.yml --ask-become-pass
-ansible-playbook playbooks/nfs-storage.yml --ask-become-pass
-ansible-playbook playbooks/systemd-timers.yml --ask-become-pass
-
-# K3s cluster (requires vault password for cluster token)
-ansible-playbook playbooks/k3s.yml --ask-become-pass --ask-vault-pass
-```
-
-Or run the whole sequence at once — `site.yml` imports exactly the playbooks
-above, in that order:
-
-```bash
 ansible-playbook site.yml --ask-become-pass --ask-vault-pass \
   -e tailscale_authkey=tskey-auth-...
 ```
+
+`site.yml` imports the playbooks in `playbooks/` in order: update, packages, ufw,
+directories, user-permissions, tailscale, k8s-tools, nfs-storage,
+systemd-timers, k3s. Each also runs on its own.
 
 Use `--limit <hostname>` to target a single node.
 
 Add the new node to `ansible/inventory.yml` first — group membership decides
 what a node gets: `servers` (K3s control plane), `agents` (K3s workers),
-`storage` (NFS server, Docker, SnapRAID/disk timers), `monitoring`
+`storage` (NFS server, SnapRAID/disk timers), `monitoring`
 (auto-remediate timer), `backup` (borgmatic), `borg_repo` (holds the borg repo,
 runs `borg check`).
-
-`playbooks/mergerfs-service.yml` is **deliberately not** in `site.yml`. It
-installs the mergerfs auto-restart unit without enabling it, because adopting it
-requires manually commenting out the mergerfs line in `/etc/fstab` first. See
-[Storage](STORAGE.md) → "Storage durability".
 
 ### Apply node labels
 

@@ -410,9 +410,8 @@ place). That is borg's job.
 > | Hermes and its Bridge login, **on cyl-optiplex9020** | no, the `hermes-backup` CronJob copies them to `/media/data/hermes` on the pool | yes, from that copy |
 > | Nextcloud `config/` (local-path PVC) | yes | yes |
 > | DB dumps (`/media/data/db-dumps`, on the pool) | via the dumps | yes |
-> | rest of `/srv/app-storage`: *arr/Jellyfin/qBittorrent configs, Syncthing, openclaw, owntracks, Traefik ACME, Grafana | yes | **no** |
+> | rest of `/srv/app-storage`: *arr/Jellyfin/qBittorrent configs, Syncthing, openclaw, owntracks, Grafana | yes | **no** |
 > | `/var/lib/rancher/k3s/storage` (Nextcloud app, Redis, OwnTracks recorder config) | yes | only Nextcloud `config/` |
-> | `/opt/k3s-storage` (Traefik ACME, stale unbound PVs) | yes | **no** |
 > | etcd snapshots + k3s server token | yes | **no** |
 >
 > So for the "no" rows the mirror is the only copy. To get them off-box, add

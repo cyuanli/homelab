@@ -1,34 +1,3 @@
-- name: Create common directory structure
-  hosts: all
-  become: true
-  tasks:
-    - name: Create base directories
-      ansible.builtin.file:
-        path: "{{ item }}"
-        state: directory
-        owner: "{{ homelab_user }}"
-        group: "{{ homelab_user }}"
-        mode: "0755"
-      loop:
-        - "{{ homelab_root }}"
-        - "{{ k8s_storage_root }}"
-        - "{{ k8s_storage_root }}/traefik-acme"
-        - "{{ k8s_storage_root }}/nextcloud-data"
-        - "{{ k8s_storage_root }}/nextcloud-files"
-        - "{{ k8s_storage_root }}/postgres-data"
-        - "{{ k8s_storage_root }}/redis-data"
-
-    - name: Create user directories
-      ansible.builtin.file:
-        path: "{{ item }}"
-        state: directory
-        owner: "{{ homelab_user }}"
-        group: "{{ homelab_user }}"
-        mode: "0755"
-      loop:
-        - "/home/{{ homelab_user }}/backups"
-        - "/home/{{ homelab_user }}/Downloads/incomplete"
-
 - name: Create storage node directories
   hosts: storage
   become: true
@@ -67,5 +36,4 @@
         group: "{{ item.group }}"
         mode: "0755"
       loop:
-        - { path: "{{ app_storage_root }}/traefik/acme", owner: nobody, group: nogroup }
         - { path: "{{ data_root }}/games/minecraft/backups", owner: nobody, group: nogroup }

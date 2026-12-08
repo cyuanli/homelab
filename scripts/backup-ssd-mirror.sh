@@ -22,7 +22,6 @@ fi
 SOURCES=(
     "/srv/app-storage/|app-storage"
     "/var/lib/rancher/k3s/storage/|k3s-local-path"
-    "/opt/k3s-storage/|k3s-local-storage"
     "/var/lib/rancher/k3s/server/db/snapshots/|etcd-snapshots"
     "/var/lib/rancher/k3s/server/token|k3s-server-token"
 )

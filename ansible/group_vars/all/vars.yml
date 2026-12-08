@@ -1,6 +1,4 @@
 homelab_user: cyl
-homelab_root: /opt/homelab
-k8s_storage_root: /opt/k3s-storage
 data_root: /media/data
 app_storage_root: /srv/app-storage
 exports_root: /exports

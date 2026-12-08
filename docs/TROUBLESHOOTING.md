@@ -34,10 +34,7 @@ kubectl get events --sort-by='.lastTimestamp' -A
 kubectl get pvc -A
 
 # Check disk space
-df -h /media/data /opt/k3s-storage
-
-# Fix permissions
-sudo chown -R $USER:$USER /opt/k3s-storage/<service>/
+df -h /media/data /srv/app-storage
 ```
 
 ### Network/Connectivity
