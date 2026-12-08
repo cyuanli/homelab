@@ -180,7 +180,8 @@ repo over the internet. They run on mitx as cyl, next to the repo, from
 
 Both take the passphrase from `/etc/borg-check/passphrase-env` (root, 0600, a copy of
 `.borg-passphrase-env`), so mitx can decrypt the repo. Both write
-`borg_check{,_data}_last_run_status` to node-exporter's textfile dir there.
+`borg_check{,_data}_last_run_status` to node-exporter's textfile dir there. Alerts:
+`BorgCheckFailed`, `BorgCheckStale` (16 days), `BorgCheckDataStale` (36 days).
 
 Install on mitx:
 

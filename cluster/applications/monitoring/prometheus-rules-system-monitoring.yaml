@@ -199,6 +199,34 @@ spec:
         summary: "No backup in 2 days on {{ $labels.instance }}"
         description: "Last Borgmatic backup was {{ $value | humanizeDuration }} ago. Expected daily."
 
+    - alert: BorgCheckFailed
+      expr: borg_check_last_run_status == 0 or borg_check_data_last_run_status == 0
+      for: 1m
+      labels:
+        severity: critical
+      annotations:
+        summary: "Borg repo check failed on {{ $labels.instance }}"
+        description: "Check logs with: journalctl -u borg-check.service -u borg-check-data.service"
+
+    # borg-check skips the first Sunday, so up to 14 days apart
+    - alert: BorgCheckStale
+      expr: time() - borg_check_last_run_timestamp_seconds > 16 * 86400
+      for: 1h
+      labels:
+        severity: warning
+      annotations:
+        summary: "No borg repo check in 16 days on {{ $labels.instance }}"
+        description: "Last borg check was {{ $value | humanizeDuration }} ago. See borg-check.timer."
+
+    - alert: BorgCheckDataStale
+      expr: time() - borg_check_data_last_run_timestamp_seconds > 36 * 86400
+      for: 1h
+      labels:
+        severity: warning
+      annotations:
+        summary: "No borg data check in 36 days on {{ $labels.instance }}"
+        description: "Last borg --verify-data check was {{ $value | humanizeDuration }} ago. Expected on the first Sunday of each month."
+
     - alert: BackupDiskFillingUp
       expr: node_filesystem_avail_bytes{mountpoint="/media/archive"} / node_filesystem_size_bytes{mountpoint="/media/archive"} < 0.15
       for: 30m
