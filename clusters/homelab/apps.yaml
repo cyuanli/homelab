@@ -30,3 +30,60 @@ spec:
   dependsOn:
     - name: namespaces
     - name: helm-repositories
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: embeddings
+  namespace: flux-system
+spec:
+  interval: 10m
+  path: ./cluster/applications/ai/embeddings
+  prune: false
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  decryption:
+    provider: sops
+    secretRef:
+      name: sops-age
+  dependsOn:
+    - name: namespaces
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: syncthing
+  namespace: flux-system
+spec:
+  interval: 10m
+  path: ./cluster/applications/utilities/syncthing
+  prune: false
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  decryption:
+    provider: sops
+    secretRef:
+      name: sops-age
+  dependsOn:
+    - name: namespaces
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: owntracks
+  namespace: flux-system
+spec:
+  interval: 10m
+  path: ./cluster/applications/location/owntracks
+  prune: false
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  decryption:
+    provider: sops
+    secretRef:
+      name: sops-age
+  dependsOn:
+    - name: namespaces

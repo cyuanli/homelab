@@ -4,6 +4,7 @@ kind: Kustomization
 namespace: utilities
 
 resources:
+  - secrets.sops.yaml
   - storage.yaml
   - syncthing.yaml
   - ingress.yaml
