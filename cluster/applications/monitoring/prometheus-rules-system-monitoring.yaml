@@ -237,6 +237,33 @@ spec:
         summary: "{{ $labels.namespace }}/{{ $labels.cronjob }} hasn't succeeded in 2 days"
         description: "Last success {{ $value | humanizeDuration }} ago. Borg keeps archiving the old pool copy. Check: kubectl -n {{ $labels.namespace }} get jobs,pods -l app={{ $labels.cronjob }}"
 
+    - alert: LonghornBackupStale
+      expr: longhorn_volume_last_backup_at > 0 and (time() - longhorn_volume_last_backup_at) > 2 * 86400
+      for: 1h
+      labels:
+        severity: warning
+      annotations:
+        summary: "Longhorn volume {{ $labels.pvc_namespace }}/{{ $labels.pvc }} has no backup in 2 days"
+        description: "Last backup {{ $value | humanizeDuration }} ago. Check: kubectl -n longhorn-system get backuptargets,recurringjobs; kubectl -n longhorn-system get backups.longhorn.io -l backup-volume={{ $labels.volume }}"
+
+    - alert: LonghornVolumeNeverBackedUp
+      expr: longhorn_volume_last_backup_at == 0
+      for: 2d
+      labels:
+        severity: warning
+      annotations:
+        summary: "Longhorn volume {{ $labels.pvc_namespace }}/{{ $labels.pvc }} has never been backed up"
+        description: "2 days old with no backup. Does it carry its own recurring-job labels instead of the default group? Is the backup target available?"
+
+    - alert: LonghornVolumeDegraded
+      expr: longhorn_volume_robustness{state=~"degraded|faulted"} == 1
+      for: 30m
+      labels:
+        severity: warning
+      annotations:
+        summary: "Longhorn volume {{ $labels.pvc_namespace }}/{{ $labels.pvc }} is {{ $labels.state }}"
+        description: "Fewer healthy replicas than configured for 30 min (a rebuild usually takes minutes). Check: kubectl -n longhorn-system get replicas.longhorn.io | grep {{ $labels.volume }}"
+
     - alert: BackupDiskFillingUp
       expr: node_filesystem_avail_bytes{mountpoint="/media/archive"} / node_filesystem_size_bytes{mountpoint="/media/archive"} < 0.15
       for: 30m

@@ -37,3 +37,11 @@
         mode: "0755"
       loop:
         - { path: "{{ data_root }}/games/minecraft/backups", owner: nobody, group: nogroup }
+
+    - name: Create Longhorn backup target
+      ansible.builtin.file:
+        path: "{{ data_root }}/longhorn-backups"
+        state: directory
+        owner: root
+        group: root
+        mode: "0700"

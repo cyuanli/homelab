@@ -8,6 +8,8 @@ source_directories:
   - /var/lib/rancher/k3s/storage/pvc-730eb40f-7c37-400f-99d5-449d30b52899_cloud_nextcloud-data/config
   # copied from cyl-optiplex9020 by the hermes-backup CronJob, caches already excluded
   - /media/data/hermes
+  # Longhorn backup target, every Longhorn volume nightly
+  - /media/data/longhorn-backups
 
 repositories:
   - path: ssh://cyl-mitx/media/archive/borg

@@ -1,0 +1,15 @@
+# group default: applies to every volume without its own recurring-job labels
+apiVersion: longhorn.io/v1beta2
+kind: RecurringJob
+metadata:
+  name: backup-nightly
+  namespace: longhorn-system
+spec:
+  # controller local time (CET on the servers), done before the 02:00 SnapRAID sync and 03:00 borg
+  cron: "30 23 * * *"
+  task: backup
+  groups:
+    - default
+  # borg keeps the history
+  retain: 3
+  concurrency: 2

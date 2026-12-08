@@ -207,7 +207,8 @@ Both take the passphrase from `/etc/borg-check/passphrase-env` (root, 0600, a co
 `BorgCheckFailed`, `BorgCheckStale` (16 days), `BorgCheckDataStale` (36 days).
 
 App backup CronJobs (`*-backup`: hermes, owntracks, minecraft) copy node-local data
-to the pool for borg. `BackupCronJobStale` fires when an unsuspended one hasn't
+to the pool for borg. Longhorn volumes are backed up by Longhorn itself to
+`/media/data/longhorn-backups`, also a borg source (see [Storage](STORAGE.md#longhorn)). `BackupCronJobStale` fires when an unsuspended one hasn't
 succeeded in 2 days, since borg would keep archiving the old copy without error.
 
 Install on mitx: the passphrase by hand, then the `borg_repo` play in

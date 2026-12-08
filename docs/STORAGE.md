@@ -241,10 +241,19 @@ the default class (a PVC must name it).
 - The chart's NetworkPolicies (`restrictInternalTraffic`, on by default) only let
   Longhorn's own pods reach its managers; Prometheus is allowed in through
   `networkPolicies.metricsScrapeSources`.
-- Not in any backup yet: borg and `ssd-mirror` only read cyl-homelab paths.
+- Backups: the `backup-nightly` RecurringJob (`recurring-jobs.yaml`, group `default`,
+  so every volume without its own recurring-job labels) backs up each volume at 23:30
+  (server local time, CET) to `/media/data/longhorn-backups` (NFS, export `/exports/media`), keeping 3.
+  Borg archives that directory off-box. Backups are taken from a snapshot of the
+  whole volume, so put caches on a separate volume or `emptyDir`. Restoring needs a
+  running Longhorn. Tested 2026-12-08 with the pilot: a StorageClass with
+  `fromBackup: <backup .status.url>` gives a PVC holding the restored volume.
+  Alerts: `LonghornBackupStale`, `LonghornVolumeNeverBackedUp`, `LonghornVolumeDegraded`.
 
 ```bash
 kubectl -n longhorn-system get nodes.longhorn.io
 kubectl -n longhorn-system get volumes.longhorn.io
+kubectl -n longhorn-system get backuptargets.longhorn.io,recurringjobs.longhorn.io
+kubectl -n longhorn-system get backups.longhorn.io
 kubectl -n longhorn-system port-forward svc/longhorn-frontend 8080:80   # UI
 ```
