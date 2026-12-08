@@ -7,7 +7,7 @@ metadata:
   labels:
     app: zigbee2mqtt
 spec:
-  replicas: 0
+  replicas: 1
   strategy:
     type: Recreate
   selector:
@@ -19,10 +19,10 @@ spec:
         app: zigbee2mqtt
     spec:
       nodeSelector:
-        kubernetes.io/hostname: cyl-optiplex9020
+        kubernetes.io/hostname: cyl-mitx
       tolerations:
-        - key: workload
-          value: essential-only
+        - key: homelab/remote
+          value: "true"
           effect: NoSchedule
       initContainers:
         - name: init-config
@@ -68,9 +68,11 @@ spec:
             limits:
               memory: 512Mi
       volumes:
+        # The dongle is on cyl-mitx, which may only mount the games export
         - name: zigbee2mqtt-data
-          persistentVolumeClaim:
-            claimName: zigbee2mqtt-data
+          hostPath:
+            path: /srv/app-storage/zigbee2mqtt
+            type: Directory
         - name: zigbee2mqtt-config
           configMap:
             name: zigbee2mqtt-config

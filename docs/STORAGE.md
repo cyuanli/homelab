@@ -153,7 +153,6 @@ would have chowned `mosquitto-data` to `nobody` and loosened
 | Directory | Owner | Mode | Why |
 |---|---|---|---|
 | `automation/mosquitto-data` | `1883:1883` | `02755` | daemon drops to uid 1883 |
-| `automation/zigbee2mqtt-data` | `nobody:nogroup` | `02755` | writes as 65534 |
 | `syncthing/config` | `1000:1000` | `0700` | device cert + private key |
 | `syncthing/data` | `1000:1000` | `0755` | |
 | `/exports/games` | `root:root` | `02755` | a chmod here rewrites `/media/data/games` |

@@ -54,7 +54,6 @@
         # Mosquitto drops to uid 1883. nobody here makes mosquitto.db
         # unwritable, losing retained messages and subscriptions.
         - { path: mosquitto-data, owner: "1883", group: "1883", mode: "02755" }
-        - { path: zigbee2mqtt-data, owner: nobody, group: nogroup, mode: "02755" }
 
     # Once the binds are active these paths resolve to the bind TARGETS, so a
     # chmod here rewrites the underlying directory. Modes must match them.

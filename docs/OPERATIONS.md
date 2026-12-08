@@ -408,6 +408,7 @@ place). That is borg's job.
 > | rest of `/srv/app-storage`: *arr/Jellyfin/qBittorrent configs, Syncthing, openclaw, owntracks, Grafana | yes | **no** |
 > | `/var/lib/rancher/k3s/storage` (Nextcloud app, Redis, OwnTracks recorder config) | yes | only Nextcloud `config/` |
 > | etcd snapshots + k3s server token | yes | **no** |
+> | Zigbee2MQTT data, **on cyl-mitx** (`/srv/app-storage/zigbee2mqtt`, next to the dongle) | no | **no**: no backup at all |
 >
 > So for the "no" rows the mirror is the only copy. To get them off-box, add
 > them to borg's `source_directories`, not `/media/data/backups/`.
