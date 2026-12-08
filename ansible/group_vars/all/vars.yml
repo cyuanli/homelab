@@ -11,6 +11,7 @@ kubelet_cpu_manager_policy: static
 # Critical k3s arg: a server joining with a different value fails. See docs/OPERATIONS.md.
 k3s_flannel_external_ip: false
 # Shared by k3s.yml server and agent installs; tailscale_ip is registered there.
+# Without --node-ip, --flannel-iface tailscale0 moves the node IP to Tailscale.
 k3s_node_args: >-
   --node-name {{ inventory_hostname }}
   '--kubelet-arg=eviction-hard=memory.available<500Mi'
@@ -20,7 +21,7 @@ k3s_node_args: >-
   --kubelet-arg=kube-reserved=cpu={{ kubelet_kube_reserved_cpu }},memory={{ kubelet_kube_reserved_memory }}
   --kubelet-arg=cpu-manager-policy={{ kubelet_cpu_manager_policy }}
   --node-external-ip {{ tailscale_ip.stdout | trim }}
-  {% if k3s_tailscale_only | default(false) | bool %}--node-ip {{ tailscale_ip.stdout | trim }} --flannel-iface tailscale0{% elif k3s_flannel_tailscale | default(false) | bool %}--flannel-iface tailscale0{% endif %}
+  {% if k3s_tailscale_only | default(false) | bool %}--node-ip {{ tailscale_ip.stdout | trim }} --flannel-iface tailscale0{% elif k3s_flannel_tailscale | default(false) | bool %}--node-ip {{ ansible_default_ipv4.address }} --flannel-iface tailscale0{% endif %}
   {{ k3s_extra_args | default('') }}
 # Not the whole 100.64.0.0/10: the internet-facing VPS is on the tailnet too.
 tailscale_node_ips:

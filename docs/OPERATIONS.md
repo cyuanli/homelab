@@ -127,7 +127,9 @@ flannel-iface on `tailscale0`), and `k3s_extra_args` (e.g.
   > a time, then restarting the agents.
   >
   > Chosen fix, not rolled out: `--flannel-iface tailscale0` on every node
-  > (`k3s_flannel_tailscale: true` in the inventory; node-ip stays on the LAN).
+  > (`k3s_flannel_tailscale: true` in the inventory). That also passes
+  > `--node-ip` with the LAN address (`ansible_default_ipv4`): without it the
+  > node IP moves to Tailscale, as it did on xps13 during the test.
   > Tested on cyl-xps13 on 2026-12-08: flannel rebuilt `flannel.1` on tailscale0 at
   > MTU 1230, and pods on xps13 and mitx reached each other both ways. A switched node
   > can't reach an unswitched one, so every node has to switch in the same window.
@@ -139,9 +141,9 @@ flannel-iface on `tailscale0`), and `k3s_extra_args` (e.g.
   > ([tailscale#22689](https://github.com/tailscale/tailscale/issues/22689); no
   > exclusion option upstream, [#1552](https://github.com/tailscale/tailscale/issues/1552)).
   > `playbooks/tailscale.yml` installs a drop-in with `IPAddressDeny=10.42.0.0/16`
-  > for tailscaled, restarting it one node at a time. Roll that out and confirm no
-  > peer path uses a `10.42.` address (`tailscale status --json`, `CurAddr`)
-  > before switching flannel. Pod MTU drops from 1450 to 1230, so restart workloads
+  > for tailscaled, restarting it one node at a time (on all nodes since
+  > 2026-12-08). Before switching flannel, confirm no peer path uses a `10.42.`
+  > address (`tailscale status --json`, `CurAddr`). Pod MTU drops from 1450 to 1230, so restart workloads
   > afterwards.
   - When only cyl-homelab had the flag, 1 of 3 restarted agents picked it up.
     Possibly each agent takes it from whichever server it connects to (not
