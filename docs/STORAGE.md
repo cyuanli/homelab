@@ -1198,10 +1198,11 @@ export layer** via `check_nfs_export_layer()`, which checks:
    `stat` catches an ENOTCONN pool or a stale bind that would otherwise hang
    (the exact stale-handle source from the incident).
 3. The kernel export table (`/proc/fs/nfs/exports`) lists the expected fsids
-   (`fsid=1` media, `fsid=2` configs, `fsid=3` games) — catches a dropped export
-   where the bind looks fine locally but clients can't mount (the incident fix
-   was `exportfs -ra`). LAN nodes reach games through `/media/games`; `fsid=3`
-   exports `/exports/games` to cyl-mitx, which is not on `fsid=1` or `fsid=2`.
+   (`fsid=1` media, `fsid=2` configs) — catches a dropped export where the bind
+   looks fine locally but clients can't mount (the incident fix was
+   `exportfs -ra`). That table only lists exports a client has used recently, so
+   `fsid=3` (`/exports/games`, cyl-mitx only; LAN nodes use `/media/games`) is not
+   checked: it stays absent while mitx mounts nothing.
 
 This is **advisory**: it logs and emits metrics but never triggers the array
 lockdown, because a stale export is a *serving* problem, not a drive failure. It
