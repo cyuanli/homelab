@@ -28,10 +28,6 @@ Internet → VPS (Nginx) → Tailscale Tunnel → K3s Cluster (Traefik) → Appl
 - **Utilities** (`utilities`): Syncthing, Whoami
 - **Location** (`location`): OwnTracks (recorder + frontend)
 
-BOINC manifests live in `cluster/applications/boinc/` but are **not currently
-deployed** (no `boinc` namespace in the cluster). See its
-[README](cluster/applications/boinc/README.md).
-
 ## Quick Start
 
 1. Clone the repository
@@ -50,7 +46,6 @@ homelab/
 ├── cluster/                    # K3s manifests
 │   ├── applications/          # Application deployments
 │   │   ├── automation/       # Home Assistant, MariaDB, Mosquitto, Zigbee2MQTT
-│   │   ├── boinc/            # BOINC distributed computing (not deployed)
 │   │   ├── cloud/            # Nextcloud, Immich
 │   │   ├── games/            # Minecraft worlds, mc-router, backup CronJob
 │   │   ├── location/         # OwnTracks
@@ -95,8 +90,8 @@ ansible-playbook playbooks/k3s.yml --ask-become-pass
 
 `homelab.sh deploy` covers only the components `deploy-applications.sh` knows
 about: `infrastructure`, `cloud`, `media`, `location` (behind
-`ENABLE_LOCATION_SERVICES`) and `utilities`. The **automation**, **games**,
-**monitoring** and **boinc** stacks are deployed separately with `kubectl apply
+`ENABLE_LOCATION_SERVICES`) and `utilities`. The **automation**, **games**
+and **monitoring** stacks are deployed separately with `kubectl apply
 -k` or Helm — see the per-app READMEs and [Installation](docs/INSTALLATION.md).
 
 ## Adding Nodes

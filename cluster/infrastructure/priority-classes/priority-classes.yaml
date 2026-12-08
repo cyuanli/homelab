@@ -4,7 +4,7 @@ metadata:
   name: low-priority-preemptible
 value: -10
 globalDefault: false
-description: "Low priority for background tasks like BOINC that should be preempted by real workloads"
+description: "Low priority for background tasks that should be preempted by real workloads"
 preemptionPolicy: PreemptLowerPriority
 ---
 apiVersion: scheduling.k8s.io/v1

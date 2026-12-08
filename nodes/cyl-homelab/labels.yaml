@@ -1,4 +1,4 @@
-# 4 CPU, 8GB, control plane, no BOINC
+# 4 CPU, 8GB, control plane
 apiVersion: v1
 kind: Node
 metadata:

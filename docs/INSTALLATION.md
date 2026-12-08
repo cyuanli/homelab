@@ -88,7 +88,7 @@ requires manually commenting out the mergerfs line in `/etc/fstab` first. See
 
 ### Apply node labels
 
-BOINC's overlays and some scheduling rules key off node labels:
+Scheduling rules key off node labels:
 
 ```bash
 kubectl apply -f nodes/<hostname>/labels.yaml

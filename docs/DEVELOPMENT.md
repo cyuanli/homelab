@@ -12,7 +12,6 @@ cluster/
 ├── infrastructure/         # nfs-direct StorageClass, priority classes
 └── applications/           # Application deployments
     ├── automation/        # Home Assistant, MariaDB, Mosquitto, Zigbee2MQTT
-    ├── boinc/             # BOINC distributed computing (not deployed)
     ├── cloud/             # Nextcloud, Immich
     ├── games/             # Minecraft worlds, mc-router, backup CronJob
     ├── location/          # OwnTracks
@@ -27,7 +26,7 @@ Not everything is Kustomize — know which tool owns a given app before editing:
 
 | App | Managed by |
 |-----|-----------|
-| media-stack, utilities, location, automation (mosquitto/zigbee2mqtt/mariadb), nextcloud, boinc | Kustomize (`kubectl apply -k`) |
+| media-stack, utilities, location, automation (mosquitto/zigbee2mqtt/mariadb), nextcloud | Kustomize (`kubectl apply -k`) |
 | Immich | Helm `immich/immich` + Kustomize for PVs/PVCs/postgres/redis/ingress |
 | Home Assistant | Helm chart + Kustomize for PVs/PVCs/ingress |
 | Minecraft worlds | Helm `itzg/minecraft`, one release per world |

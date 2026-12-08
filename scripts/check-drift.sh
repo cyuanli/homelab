@@ -44,12 +44,10 @@ for o in yaml.safe_load_all(sys.stdin):
 ' "$WORK" "$1"
 }
 
-# Kustomize roots: not included by a parent kustomization. boinc/base is only
-# reachable through its overlays.
+# Kustomize roots: not included by a parent kustomization.
 roots=()
 while IFS= read -r k; do
     d="$(dirname "$k")"
-    [[ "$(basename "$d")" == base ]] && continue
     p="$(dirname "$d")"; nested=false
     while [[ "$p" != . && "$p" != / ]]; do
         [[ -f "$p/kustomization.yaml" ]] && nested=true && break
@@ -72,7 +70,7 @@ while IFS= read -r f; do
     $covered && continue
     grep -qE '^kind:' "$f" || continue
     split_objects "$f" < "$f"
-done < <(find cluster -name '*.yaml' ! -name 'kustomization.yaml' ! -name '*values*.yaml' | sort)
+done < <(find cluster -name '*.yaml' ! -name 'kustomization.yaml' ! -name '*values*.yaml' ! -name '*.sops.yaml' | sort)
 
 drift=0
 shopt -s nullglob
