@@ -4,3 +4,27 @@ resources:
   - flux-system
   - infrastructure.yaml
   - apps.yaml
+patches:
+  # Removing a whole Kustomization orphans its objects; namespaces and volumes are never pruned.
+  - target:
+      group: kustomize.toolkit.fluxcd.io
+      kind: Kustomization
+    patch: |
+      - op: replace
+        path: /spec/prune
+        value: true
+      - op: add
+        path: /spec/deletionPolicy
+        value: Orphan
+      - op: add
+        path: /spec/patches
+        value:
+          - target:
+              kind: Namespace|PersistentVolume|PersistentVolumeClaim
+            patch: |
+              apiVersion: v1
+              kind: any
+              metadata:
+                name: any
+                annotations:
+                  kustomize.toolkit.fluxcd.io/prune: disabled
