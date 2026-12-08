@@ -109,7 +109,7 @@ of Claude's messages.
 Local faster-whisper, `stt.local.model: small.en`, English only, unloaded after 300s idle.
 Enabled with `hermes tools enable stt --platform matrix` + `hermes config set stt.provider local`.
 faster-whisper sits in the pm environment under `/opt/data/installs` (picked at boot, so a
-restart is needed after it first installs); model cache via `HF_HOME`. On this i5-3470 an
+restart is needed after it first installs); model cache via `HF_HOME`. On cyl-homelab's i5-3470 an
 11s clip takes ~9s once the model is loaded, container hit ~1.3Gi during that test.
 
 ## Semantic index
@@ -117,7 +117,7 @@ restart is needed after it first installs); model cache via `HF_HOME`. On this i
 Hermes built its own search index (`/opt/data/scripts/semindex.py`, fastembed with
 `multilingual-e5-large`) over the vault and chats, stored in `/opt/data/index`. The model is 2.1GB
 on disk and loading it OOM-killed the container at the old 2Gi limit, hence 4Gi. The model cache
-`index/models` is excluded from borgmatic (re-downloads on first use).
+`index/models` is excluded from `hermes-backup` (re-downloads on first use).
 
 The same model is kept loaded by `ai/embeddings` on `cyl-aspiree17`
 (`http://embeddings.ai.svc:8080/embed`), so `semindex.py` can query it instead of loading it locally.
@@ -131,7 +131,7 @@ itself when it detects Docker.
 ## Library
 
 `/opt/data/library` holds large reference files (books in `library/books`, extracted text that
-`semindex.py` indexes in `library/books/extracted`). Excluded from borgmatic, so keep the
+`semindex.py` indexes in `library/books/extracted`). Excluded from `hermes-backup`, so keep the
 originals elsewhere. Copy files in as the `hermes` user, e.g.
 `kubectl -n ai exec -i deploy/hermes -c hermes -- /command/s6-setuidgid hermes sh -c "cat > /opt/data/library/books/x.pdf" < x.pdf`.
 
@@ -154,9 +154,9 @@ GUI/API on `127.0.0.1:8384`, only from inside the pod. Its CLI needs the API key
 kubectl -n ai exec deploy/hermes -c syncthing -- sh -c 'K=$(grep -o "<apikey>[^<]*" /var/syncthing/config/config.xml | cut -d">" -f2); syncthing cli --gui-address=127.0.0.1:8384 --gui-apikey="$K" show connections'
 ```
 
-Don't use a hostPath mount of `/srv/app-storage/syncthing/data` instead: those files are uid 1000,
-and the Syncthing pod reads that directory over NFS from another node, so it never gets inotify
-events for writes made on `cyl-homelab` and only sees them at the hourly rescan.
+Don't mount `/srv/app-storage/syncthing/data` instead: those files are uid 1000, and they sit on
+cyl-homelab, so Hermes would write them over NFS. inotify doesn't report changes made from another
+NFS client, so Syncthing would only see Hermes's edits at the hourly rescan.
 
 ## Proton Mail Bridge
 

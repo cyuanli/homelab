@@ -13,7 +13,8 @@ Internet → VPS (Nginx) → Tailscale VPN → K3s Cluster (Traefik) → Applica
   3 servers (`cyl-homelab`, `cyl-aspiree17`, `cyl-optiplex9020`) and
   3 LAN agents (`cyl-inspiron14`, `cyl-xps13`, `cyl-yoga213`). `cyl-mitx` is a
   remote, Tailscale-only agent, tainted `homelab/remote`. Its pod networking to
-  the LAN nodes doesn't work yet, so nothing runs there but node exporters.
+  the LAN nodes doesn't work yet, so only hostNetwork pods (node-exporter) work
+  there; smartctl-exporter runs but can't be scraped.
 - **Traefik**: Ingress controller with automatic HTTPS. Deployed from
   `cluster/manifests/traefik/` as a **DaemonSet in the `infrastructure`
   namespace** — not the K3s bundled Traefik in `kube-system`.

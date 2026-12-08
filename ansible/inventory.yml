@@ -35,7 +35,6 @@ all:
     backup:
       hosts:
         cyl-homelab:
-        cyl-optiplex9020:
     agents:
       hosts:
         cyl-inspiron14:

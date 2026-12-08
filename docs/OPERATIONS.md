@@ -342,10 +342,10 @@ kubectl scale -n cloud deployment/immich-machine-learning --replicas=1
 > ```
 >
 > Source: [Immich backup and restore](https://docs.immich.app/administration/backup-and-restore/).
-> Note this cluster runs `tensorchord/pgvecto-rs:pg16-v0.2.0`; upstream Immich
-> has since moved to VectorChord and dropped pgvecto-rs support as of its
-> database image 3.0, so a restore onto a newer image is a migration, not a
-> restore. Restore onto the same image version.
+> This cluster runs `ghcr.io/immich-app/postgres:16-vectorchord0.4.3` (since
+> 2026-12-07; dumps from before then are pgvecto-rs and need the old
+> `tensorchord/pgvecto-rs:pg16-v0.2.0` image). Restore onto the same image
+> version: onto a newer one it is a migration, not a restore.
 
 For Nextcloud, substitute `postgres-0`, user/db `nextcloud`, and scale
 `deployment/nextcloud` instead — or leave it in maintenance mode throughout.
@@ -807,11 +807,11 @@ The entrypoint runs `occ upgrade` on startup.
 1. Dump the DB and tar `/var/www/html/config` to `/media/data/backups/`.
 2. Scale to 0 first. The rollout strategy is `RollingUpdate`, so otherwise the
    upgrading pod runs alongside the old one.
-3. Set the image with `kubectl set image -n cloud deploy/nextcloud
-   nextcloud=nextcloud:<tag>`. `kubectl apply -k` fails: the kustomization
-   labels don't match the live Deployment's immutable selector.
-4. Scale to 1. Check `kubectl logs --previous` too: a failed upgrade exits
-   (code 5), restarts, and leaves maintenance mode on.
+3. Set `newTag` for `nextcloud` in `cluster/applications/cloud/nextcloud/kustomization.yaml`
+   and `kubectl apply -k cluster/applications/cloud/nextcloud`. That also scales
+   it back to 1 (the manifest's `replicas`).
+4. Check `kubectl logs --previous` too: a failed upgrade exits (code 5),
+   restarts, and leaves maintenance mode on.
 
 Nextcloud connects as `oc_admin`, not `nextcloud`. A table owned by `nextcloud`
 fails migrations with `must be owner of table …` (2026-11-21:
