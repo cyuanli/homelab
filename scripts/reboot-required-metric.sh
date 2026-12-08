@@ -10,7 +10,8 @@ required=0
 since=0
 if [ -n "$newest" ] && [ "$newest" != "$running" ]; then
     required=1
-    since=$(stat -c %Y "/boot/vmlinuz-$newest")
+    # ctime: dpkg keeps the build date as mtime
+    since=$(stat -c %Z "/boot/vmlinuz-$newest")
 elif [ -e /run/reboot-required ]; then
     required=1
     since=$(stat -c %Y /run/reboot-required)
