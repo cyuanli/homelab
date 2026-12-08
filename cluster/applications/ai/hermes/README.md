@@ -8,15 +8,15 @@ plugin (shells out to the `claude` CLI). Experimental; may stop working if Anthr
 Hermes state (config, memories, skills, plugin, `claude` binary and login, Matrix crypto store) lives in
 `/srv/app-storage/hermes` on `cyl-optiplex9020` (moved off cyl-homelab on 2026-12-07; its SQLite
 databases rule out NFS). The Proton Bridge login is in `/srv/app-storage/hermes-bridge` next to it.
-The `hermes-backup` CronJob (02:40, on the same node, like OwnTracks') rsyncs `hermes/` minus
+The `hermes-backup` CronJob (01:40, on the same node, like OwnTracks') rsyncs `hermes/` minus
 caches and the bridge login to the pool at `/media/data/hermes/{hermes,hermes-bridge}`
 (PV `hermes-backups`), which is a borg source.
 
 ## Backup and restore
 
-A Hermes cron job ("State snapshot", 02:30, keeps 7) writes consistent copies of `state.db`,
+A Hermes cron job ("State snapshot", 01:30 Europe/Zurich, keeps 7) writes consistent copies of `state.db`,
 `kanban.db`, `projects.db`, `response_store.db` and `cron/executions.db` to
-`/opt/data/state-snapshots/`. It must finish before the `hermes-backup` CronJob at 02:40. Borg also picks up
+`/opt/data/state-snapshots/`. It must finish before the `hermes-backup` CronJob at 01:40, which must finish before the 02:00 SnapRAID sync. `BackupCronJobStale` fires after 2 days without a successful run. Borg also picks up
 the live `*.db` files, but those copies may be torn; restore from the snapshots instead.
 
 Copied live only, accepted: `platforms/matrix/store/crypto.db` (on breakage, new token, see

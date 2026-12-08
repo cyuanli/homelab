@@ -183,6 +183,10 @@ Both take the passphrase from `/etc/borg-check/passphrase-env` (root, 0600, a co
 `borg_check{,_data}_last_run_status` to node-exporter's textfile dir there. Alerts:
 `BorgCheckFailed`, `BorgCheckStale` (16 days), `BorgCheckDataStale` (36 days).
 
+App backup CronJobs (`*-backup`: hermes, owntracks, minecraft) copy node-local data
+to the pool for borg. `BackupCronJobStale` fires when an unsuspended one hasn't
+succeeded in 2 days, since borg would keep archiving the old copy without error.
+
 Install on mitx:
 
 ```bash

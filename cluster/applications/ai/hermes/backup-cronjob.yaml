@@ -5,8 +5,8 @@ metadata:
   name: hermes-backup
   namespace: ai
 spec:
-  # after Hermes's 02:30 state snapshot, before borgmatic at 03:00
-  schedule: "40 2 * * *"
+  # after Hermes's 01:30 state snapshot, done before the 02:00 SnapRAID sync
+  schedule: "40 1 * * *"
   timeZone: Europe/Zurich
   concurrencyPolicy: Forbid
 

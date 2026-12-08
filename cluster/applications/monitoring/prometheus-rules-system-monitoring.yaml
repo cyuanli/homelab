@@ -227,6 +227,16 @@ spec:
         summary: "No borg data check in 36 days on {{ $labels.instance }}"
         description: "Last borg --verify-data check was {{ $value | humanizeDuration }} ago. Expected on the first Sunday of each month."
 
+    # pool copies borg archives (hermes, owntracks, minecraft); borg succeeds on a stale copy
+    - alert: BackupCronJobStale
+      expr: (time() - kube_cronjob_status_last_successful_time{cronjob=~".+-backup"}) > 2 * 86400 and on(namespace, cronjob) kube_cronjob_spec_suspend == 0
+      for: 1h
+      labels:
+        severity: warning
+      annotations:
+        summary: "{{ $labels.namespace }}/{{ $labels.cronjob }} hasn't succeeded in 2 days"
+        description: "Last success {{ $value | humanizeDuration }} ago. Borg keeps archiving the old pool copy. Check: kubectl -n {{ $labels.namespace }} get jobs,pods -l app={{ $labels.cronjob }}"
+
     - alert: BackupDiskFillingUp
       expr: node_filesystem_avail_bytes{mountpoint="/media/archive"} / node_filesystem_size_bytes{mountpoint="/media/archive"} < 0.15
       for: 30m
