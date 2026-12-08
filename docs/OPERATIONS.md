@@ -242,7 +242,8 @@ databases and Home Assistant's MariaDB are captured by
 `scripts/backup-databases.sh`. It runs from borgmatic's `before_backup` hook
 (after Nextcloud maintenance mode is enabled, so that dump is taken while the
 app is quiesced) and, since 2026-12-07, also nightly from `ssd-mirror` (see
-below), so dumps keep coming while borg is down.
+below), so the SSD mirror has fresh dumps too. A lock in `/run` keeps the two
+from running at once: the second waits up to an hour, then dumps again.
 
 It writes `/media/data/db-dumps/{immich,nextcloud,home-assistant}.sql` — one current dump per
 database, mode `0600` in a `0700` directory. Versioning is borg's job: the

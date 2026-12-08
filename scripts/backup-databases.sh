@@ -186,6 +186,13 @@ fetch_remote_file() {
 }
 
 main() {
+    # ssd-mirror and borgmatic both call this; the second waits, then dumps fresh
+    exec 9> /run/backup-databases.lock
+    if ! flock -w 3600 9; then
+        log_error "Another dump run held the lock for an hour, skipping"
+        exit 0
+    fi
+
     # Probed up front so the log names the real fault instead of reporting
     # every database as individually missing.
     local api_ok=1 api_err
