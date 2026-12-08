@@ -6,7 +6,7 @@ namespace: automation
 resources:
   - storage-pvs.yaml
   - storage-pvcs.yaml
-  - secrets.yaml
+  - secrets.sops.yaml
   - mariadb.yaml
 
 labels:

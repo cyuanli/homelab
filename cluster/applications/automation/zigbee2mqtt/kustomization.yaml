@@ -4,6 +4,7 @@ kind: Kustomization
 namespace: automation
 
 resources:
+  - secrets.sops.yaml
   - storage-pvs.yaml
   - storage-pvcs.yaml
   - zigbee2mqtt.yaml
