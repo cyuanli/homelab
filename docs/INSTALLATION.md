@@ -78,7 +78,8 @@ Use `--limit <hostname>` to target a single node.
 Add the new node to `ansible/inventory.yml` first — group membership decides
 what a node gets: `servers` (K3s control plane), `agents` (K3s workers),
 `storage` (NFS server, Docker, SnapRAID/disk timers), `monitoring`
-(auto-remediate timer), `backup` (borgmatic).
+(auto-remediate timer), `backup` (borgmatic), `borg_repo` (holds the borg repo,
+runs `borg check`).
 
 `playbooks/mergerfs-service.yml` is **deliberately not** in `site.yml`. It
 installs the mergerfs auto-restart unit without enabling it, because adopting it

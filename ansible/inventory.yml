@@ -35,6 +35,10 @@ all:
     backup:
       hosts:
         cyl-homelab:
+    # holds the borg repo and runs borg check
+    borg_repo:
+      hosts:
+        cyl-mitx:
     agents:
       hosts:
         cyl-inspiron14:

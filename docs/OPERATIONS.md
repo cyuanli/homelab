@@ -187,13 +187,13 @@ App backup CronJobs (`*-backup`: hermes, owntracks, minecraft) copy node-local d
 to the pool for borg. `BackupCronJobStale` fires when an unsuspended one hasn't
 succeeded in 2 days, since borg would keep archiving the old copy without error.
 
-Install on mitx:
+Install on mitx: the passphrase by hand, then the `borg_repo` play in
+`playbooks/systemd-timers.yml` installs borg and the units and enables the timers.
 
 ```bash
 sudo install -d -m 700 /etc/borg-check
 sudo install -m 600 -o root -g root <copy of .borg-passphrase-env> /etc/borg-check/passphrase-env
-sudo cp config/borgmatic/mitx/borg-check* /etc/systemd/system/
-sudo systemctl daemon-reload && sudo systemctl enable --now borg-check.timer borg-check-data.timer
+cd ansible && ansible-playbook playbooks/systemd-timers.yml --limit borg_repo --ask-become-pass
 ```
 
 ### Installation

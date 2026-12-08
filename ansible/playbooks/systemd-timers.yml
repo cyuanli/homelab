@@ -141,3 +141,46 @@
     - name: Reload systemd
       ansible.builtin.systemd:
         daemon_reload: true
+
+- name: Deploy borg check timers
+  hosts: borg_repo
+  become: true
+  tasks:
+    - name: Install borg
+      ansible.builtin.apt:
+        name: borgbackup
+        state: present
+
+    # secret, installed by hand: see docs/OPERATIONS.md "Backups (Borgmatic)"
+    - name: Check the passphrase file exists
+      ansible.builtin.stat:
+        path: /etc/borg-check/passphrase-env
+      register: borg_passphrase
+      failed_when: not borg_passphrase.stat.exists
+
+    - name: Copy borg check units
+      ansible.builtin.copy:
+        src: "{{ item }}"
+        dest: /etc/systemd/system/
+        mode: "0644"
+      loop:
+        - ../../config/borgmatic/mitx/borg-check.service
+        - ../../config/borgmatic/mitx/borg-check.timer
+        - ../../config/borgmatic/mitx/borg-check-data.service
+        - ../../config/borgmatic/mitx/borg-check-data.timer
+      notify: Reload systemd
+
+    - name: Enable borg check timers
+      ansible.builtin.systemd:
+        name: "{{ item }}"
+        enabled: true
+        state: started
+        daemon_reload: true
+      loop:
+        - borg-check.timer
+        - borg-check-data.timer
+
+  handlers:
+    - name: Reload systemd
+      ansible.builtin.systemd:
+        daemon_reload: true
