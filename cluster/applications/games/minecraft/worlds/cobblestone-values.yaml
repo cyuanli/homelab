@@ -32,7 +32,7 @@ minecraftServer:
 
   rcon:
     enabled: true
-    password: "cobblestone-rcon-2025"
+    withGeneratedPassword: true
 
   serviceType: ClusterIP
 

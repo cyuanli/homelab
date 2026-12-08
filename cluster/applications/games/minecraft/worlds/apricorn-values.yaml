@@ -36,7 +36,7 @@ minecraftServer:
 
   rcon:
     enabled: true
-    password: "apricorn-rcon-2025"
+    withGeneratedPassword: true
 
   serviceType: ClusterIP
 
