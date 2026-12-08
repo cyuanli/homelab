@@ -6,6 +6,7 @@ metadata:
   labels:
     homelab/cpu-tier: low
     homelab/memory-tier: low
+    node.longhorn.io/create-default-disk: "true"
 spec:
   taints:
   - key: workload

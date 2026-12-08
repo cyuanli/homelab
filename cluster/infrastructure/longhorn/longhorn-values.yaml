@@ -1,0 +1,43 @@
+# Replicas only on nodes labeled node.longhorn.io/create-default-disk=true (nodes/<host>/labels.yaml)
+persistence:
+  # PVCs without a storageClassName must not land here
+  defaultClass: false
+  defaultClassReplicaCount: 2
+  reclaimPolicy: Retain
+
+defaultSettings:
+  createDefaultDiskLabeledNodes: true
+  defaultReplicaCount: '{"v1":"2","v2":"2"}'
+  nodeDownPodDeletionPolicy: delete-both-statefulset-and-deployment-pod
+  taintToleration: "workload=essential-only:NoSchedule"
+
+# manager, driver deployer and UI; no toleration for cyl-mitx (remote, no Longhorn there)
+global:
+  tolerations:
+    - key: workload
+      operator: Equal
+      value: essential-only
+      effect: NoSchedule
+
+# defaults are 3; nodes have 4-5G free
+csi:
+  attacherReplicaCount: 2
+  provisionerReplicaCount: 2
+  resizerReplicaCount: 2
+  snapshotterReplicaCount: 2
+longhornUI:
+  replicas: 1
+
+metrics:
+  serviceMonitor:
+    enabled: true
+
+# restrictInternalTraffic (default true) blocks everything else from 9500
+networkPolicies:
+  metricsScrapeSources:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: monitoring
+      podSelector:
+        matchLabels:
+          app.kubernetes.io/name: prometheus

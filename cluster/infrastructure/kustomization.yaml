@@ -7,3 +7,4 @@ resources:
   - letsencrypt-issuers.yaml
   - helm-repositories.yaml
   - traefik/
+  - longhorn/

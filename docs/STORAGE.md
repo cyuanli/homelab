@@ -1,4 +1,4 @@
-# Storage: SnapRAID + mergerfs + NFS
+# Storage: SnapRAID + mergerfs + NFS, Longhorn
 
 ```
 /mnt/data1..4   →  mergerfs  →  /media/data (pool)   ─┐
@@ -25,6 +25,9 @@ df -h /media/data
 | `/etc/fstab` (disks, pool, `/exports/*` binds) | **by hand** | `config/system-configs/fstab` (reference) |
 | `/etc/snapraid.conf`, `/etc/snapraid-runner.conf` | **by hand** | `config/system-configs/` (reference) |
 | mergerfs (upstream `.deb`), snapraid, `/usr/local/bin/snapraid-runner` | **by hand** | |
+| Longhorn chart and settings | Flux HelmRelease | `cluster/infrastructure/longhorn/` |
+| `open-iscsi`, `iscsid`, `iscsi_tcp` (Longhorn prerequisites, all nodes) | Ansible `packages.yml` | |
+| Longhorn replica nodes (`node.longhorn.io/create-default-disk=true`) | `kubectl apply` | `nodes/<host>/labels.yaml` |
 
 The reference copies drift if you forget them: after editing a live file, copy it
 back. The live `snapraid.conf` has a 2-space indent on every line, which SnapRAID
@@ -220,3 +223,28 @@ mergerfs -V; pgrep -a mergerfs      # version, and noforget,inodecalc=path-hash 
 Then delete the pods that mount `/media` PVs once (Home Assistant, Immich server,
 Nextcloud, Jellyfin, qBittorrent, Radarr, Sonarr) so they drop old handles:
 `kubectl delete pod -n <ns> <pod>`.
+
+## Longhorn
+
+Replicated block storage for workloads with a few GB of state, so they aren't tied
+to one node. StorageClass `longhorn`: 2 replicas on different nodes, `Retain`, not
+the default class (a PVC must name it).
+
+- Replicas live in `/var/lib/longhorn` on the nodes labeled
+  `node.longhorn.io/create-default-disk=true`: aspiree17, optiplex9020, xps13,
+  yoga213 (SSDs). The label only creates a disk when Longhorn first sees the node,
+  so label a new node before Longhorn runs there.
+- cyl-homelab (worn SSD) and inspiron14 (HDD) run Longhorn pods but hold no
+  replicas. cyl-mitx runs no Longhorn (remote, synchronous writes over the WAN).
+- When a node dies, Longhorn force-deletes its Deployment/StatefulSet pods
+  (`nodeDownPodDeletionPolicy`), so they restart elsewhere after the ~5 min eviction.
+- The chart's NetworkPolicies (`restrictInternalTraffic`, on by default) only let
+  Longhorn's own pods reach its managers; Prometheus is allowed in through
+  `networkPolicies.metricsScrapeSources`.
+- Not in any backup yet: borg and `ssd-mirror` only read cyl-homelab paths.
+
+```bash
+kubectl -n longhorn-system get nodes.longhorn.io
+kubectl -n longhorn-system get volumes.longhorn.io
+kubectl -n longhorn-system port-forward svc/longhorn-frontend 8080:80   # UI
+```

@@ -24,6 +24,33 @@
         - 20auto-upgrades
         - 52homelab-unattended-upgrades
 
+- name: Install Longhorn prerequisites
+  hosts: all
+  become: true
+  tasks:
+    - name: Install open-iscsi
+      ansible.builtin.apt:
+        name:
+          - open-iscsi
+        state: present
+
+    - name: Load iscsi_tcp at boot
+      ansible.builtin.copy:
+        content: "iscsi_tcp\n"
+        dest: /etc/modules-load.d/iscsi_tcp.conf
+        mode: "0644"
+
+    - name: Load iscsi_tcp now
+      community.general.modprobe:
+        name: iscsi_tcp
+        state: present
+
+    - name: Enable and start iscsid
+      ansible.builtin.systemd:
+        name: iscsid
+        enabled: true
+        state: started
+
 - name: Install server packages
   hosts: servers
   become: true

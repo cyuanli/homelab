@@ -6,6 +6,7 @@ metadata:
   labels:
     homelab/cpu-tier: low
     homelab/memory-tier: high
+    node.longhorn.io/create-default-disk: "true"
     homelab/gpu: "true"
     homelab/gpu-memory: 2gb
     homelab/gpu-model: gtx-940mx

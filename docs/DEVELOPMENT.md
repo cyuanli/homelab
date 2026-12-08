@@ -11,7 +11,8 @@ clusters/homelab/           # Flux entry point
 cluster/
 ├── infrastructure/         # Namespaces, StorageClass, priority classes, issuers,
 │   │                      # Helm repositories
-│   └── traefik/           # Ingress controller (DaemonSet, infrastructure ns)
+│   ├── traefik/           # Ingress controller (DaemonSet, infrastructure ns)
+│   └── longhorn/          # Longhorn HelmRelease (longhorn-system ns)
 └── applications/           # One folder per namespace
     ├── automation/        # Home Assistant, MariaDB, Mosquitto, Zigbee2MQTT
     ├── cloud/             # Nextcloud, Immich
@@ -33,6 +34,7 @@ inside them, so `helm upgrade` by hand gets reverted (see
 | media-stack, utilities, location, automation (mosquitto/zigbee2mqtt/mariadb), nextcloud, hermes, traefik, namespaces, storage, issuers | Flux, plain manifests |
 | Immich | Flux HelmRelease (chart from an OCIRepository) + manifests for PVs/PVCs/postgres/redis/ingress |
 | Home Assistant | Flux HelmRelease `pajikos/home-assistant` + manifests for PVs/PVCs/ingress |
+| Longhorn | Flux HelmRelease, values in `cluster/infrastructure/longhorn/` |
 | Prometheus/Grafana/Alertmanager, blackbox-exporter, smartctl-exporter | Flux HelmReleases, values in `cluster/applications/monitoring/` |
 | Minecraft worlds | Helm `itzg/minecraft` by hand, one release per world (not in Flux yet) |
 | cert-manager itself | upstream static manifest by hand (see [Installation](INSTALLATION.md)) |
