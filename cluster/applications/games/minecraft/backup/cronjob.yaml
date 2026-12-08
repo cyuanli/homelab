@@ -6,6 +6,8 @@ metadata:
   name: minecraft-backup
   namespace: games
 spec:
+  # until Minecraft runs on cyl-mitx again, see docs/OPERATIONS.md "Nodes off the LAN"
+  suspend: true
   schedule: "0 0 * * *"
 
   successfulJobsHistoryLimit: 3
