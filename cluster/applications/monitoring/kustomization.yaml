@@ -10,6 +10,7 @@ resources:
   - kube-prometheus-stack-helmrelease.yaml
   - blackbox-exporter-helmrelease.yaml
   - smartctl-exporter-helmrelease.yaml
+  - middleware.yaml
 configMapGenerator:
   - name: kube-prometheus-stack-values
     namespace: monitoring
@@ -35,3 +36,27 @@ configMapGenerator:
       disableNameSuffixHash: true
       labels:
         reconcile.fluxcd.io/watch: Enabled
+  - name: grafana-dashboard-cluster-overview
+    namespace: monitoring
+    files:
+      - dashboards/cluster-overview.json
+    options:
+      disableNameSuffixHash: true
+      labels:
+        grafana_dashboard: "1"
+  - name: grafana-dashboard-external-services
+    namespace: monitoring
+    files:
+      - dashboards/external-services.json
+    options:
+      disableNameSuffixHash: true
+      labels:
+        grafana_dashboard: "1"
+  - name: grafana-dashboard-node-metrics
+    namespace: monitoring
+    files:
+      - dashboards/node-metrics.json
+    options:
+      disableNameSuffixHash: true
+      labels:
+        grafana_dashboard: "1"

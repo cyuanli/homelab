@@ -40,7 +40,7 @@ doesn't dedupe in borg.
    ```
 2. Put the token, recovery key and your own Matrix ID into `secrets.sops.yaml` with
    `sops cluster/applications/ai/hermes/secrets.sops.yaml`.
-3. Commit and push; Flux deploys it (the `hermes` Kustomization in `clusters/homelab/apps.yaml`).
+3. Commit and push; Flux deploys it (the `ai` Kustomization in `clusters/homelab/apps.yaml`).
 4. One-time setup inside the pod (persists on the volume):
 
 ```bash

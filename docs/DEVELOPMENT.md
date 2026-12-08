@@ -5,17 +5,14 @@
 ```
 clusters/homelab/           # Flux entry point
 ├── flux-system/           # Flux itself + the GitRepository it syncs from
-├── infrastructure.yaml    # one Flux Kustomization per infrastructure folder
-├── apps.yaml              # one Flux Kustomization per app folder
-└── kustomization.yaml     # pruning and never-prune rules for all of them
+├── infrastructure.yaml    # Flux Kustomization for cluster/infrastructure
+├── apps.yaml              # one Flux Kustomization per folder in cluster/applications
+└── kustomization.yaml     # pruning, never-prune and SOPS settings for all of them
 cluster/
-├── manifests/              # Namespaces, Traefik, cert-manager issuers, storage
-│   ├── namespaces/        # Core namespaces
-│   ├── traefik/           # Ingress controller (DaemonSet, infrastructure ns)
-│   ├── cert-manager/      # Let's Encrypt ClusterIssuers
-│   └── storage/           # local-storage class, Traefik ACME PV
-├── infrastructure/         # nfs-direct StorageClass, priority classes
-└── applications/           # Application deployments
+├── infrastructure/         # Namespaces, StorageClass, priority classes, issuers,
+│   │                      # Helm repositories
+│   └── traefik/           # Ingress controller (DaemonSet, infrastructure ns)
+└── applications/           # One folder per namespace
     ├── automation/        # Home Assistant, MariaDB, Mosquitto, Zigbee2MQTT
     ├── cloud/             # Nextcloud, Immich
     ├── games/             # Minecraft worlds, mc-router, backup CronJob
@@ -82,10 +79,9 @@ inside them, so `helm upgrade` by hand gets reverted (see
        secretName: myservice-tls
    ```
 
-4. **Deploy**: add a Flux Kustomization for the folder to
-   `clusters/homelab/apps.yaml` (copy an existing one; `decryption` only if it
-   has a `secrets.sops.yaml`), add its namespace to
-   `cluster/manifests/namespaces/namespaces.yaml`, then commit and push.
+4. **Deploy**: list the folder in its category's `kustomization.yaml`. A new
+   category also needs its namespace in `cluster/infrastructure/namespaces.yaml`
+   and a Flux Kustomization in `clusters/homelab/apps.yaml`. Commit and push.
 
 ## Scripts Reference
 

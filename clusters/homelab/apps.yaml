@@ -1,92 +1,47 @@
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:
-  name: whoami
+  name: utilities
   namespace: flux-system
 spec:
   interval: 10m
-  path: ./cluster/applications/utilities/whoami
-  prune: false
+  path: ./cluster/applications/utilities
+  prune: true
   sourceRef:
     kind: GitRepository
     name: flux-system
+  dependsOn:
+  - name: infrastructure
 ---
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:
-  name: monitoring
+  name: ai
   namespace: flux-system
 spec:
   interval: 10m
-  path: ./cluster/applications/monitoring
-  prune: false
+  path: ./cluster/applications/ai
+  prune: true
   sourceRef:
     kind: GitRepository
     name: flux-system
-  decryption:
-    provider: sops
-    secretRef:
-      name: sops-age
   dependsOn:
-    - name: namespaces
-    - name: helm-repositories
+  - name: infrastructure
 ---
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:
-  name: embeddings
+  name: location
   namespace: flux-system
 spec:
   interval: 10m
-  path: ./cluster/applications/ai/embeddings
-  prune: false
+  path: ./cluster/applications/location
+  prune: true
   sourceRef:
     kind: GitRepository
     name: flux-system
-  decryption:
-    provider: sops
-    secretRef:
-      name: sops-age
   dependsOn:
-    - name: namespaces
----
-apiVersion: kustomize.toolkit.fluxcd.io/v1
-kind: Kustomization
-metadata:
-  name: syncthing
-  namespace: flux-system
-spec:
-  interval: 10m
-  path: ./cluster/applications/utilities/syncthing
-  prune: false
-  sourceRef:
-    kind: GitRepository
-    name: flux-system
-  decryption:
-    provider: sops
-    secretRef:
-      name: sops-age
-  dependsOn:
-    - name: namespaces
----
-apiVersion: kustomize.toolkit.fluxcd.io/v1
-kind: Kustomization
-metadata:
-  name: owntracks
-  namespace: flux-system
-spec:
-  interval: 10m
-  path: ./cluster/applications/location/owntracks
-  prune: false
-  sourceRef:
-    kind: GitRepository
-    name: flux-system
-  decryption:
-    provider: sops
-    secretRef:
-      name: sops-age
-  dependsOn:
-    - name: namespaces
+  - name: infrastructure
 ---
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
@@ -96,17 +51,12 @@ metadata:
 spec:
   interval: 10m
   path: ./cluster/applications/automation
-  prune: false
+  prune: true
   sourceRef:
     kind: GitRepository
     name: flux-system
-  decryption:
-    provider: sops
-    secretRef:
-      name: sops-age
   dependsOn:
-    - name: namespaces
-    - name: helm-repositories
+  - name: infrastructure
 ---
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
@@ -116,16 +66,12 @@ metadata:
 spec:
   interval: 10m
   path: ./cluster/applications/media-stack
-  prune: false
+  prune: true
   sourceRef:
     kind: GitRepository
     name: flux-system
-  decryption:
-    provider: sops
-    secretRef:
-      name: sops-age
   dependsOn:
-    - name: namespaces
+  - name: infrastructure
 ---
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
@@ -135,32 +81,24 @@ metadata:
 spec:
   interval: 10m
   path: ./cluster/applications/cloud
-  prune: false
+  prune: true
   sourceRef:
     kind: GitRepository
     name: flux-system
-  decryption:
-    provider: sops
-    secretRef:
-      name: sops-age
   dependsOn:
-    - name: namespaces
+  - name: infrastructure
 ---
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:
-  name: hermes
+  name: monitoring
   namespace: flux-system
 spec:
   interval: 10m
-  path: ./cluster/applications/ai/hermes
-  prune: false
+  path: ./cluster/applications/monitoring
+  prune: true
   sourceRef:
     kind: GitRepository
     name: flux-system
-  decryption:
-    provider: sops
-    secretRef:
-      name: sops-age
   dependsOn:
-    - name: namespaces
+  - name: infrastructure

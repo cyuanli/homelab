@@ -17,6 +17,12 @@ patches:
         path: /spec/deletionPolicy
         value: Orphan
       - op: add
+        path: /spec/decryption
+        value:
+          provider: sops
+          secretRef:
+            name: sops-age
+      - op: add
         path: /spec/patches
         value:
           - target:

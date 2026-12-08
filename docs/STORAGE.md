@@ -886,7 +886,7 @@ showmount -e 192.168.1.94  # Replace with your storage node IP
 
 We use native Kubernetes NFS volumes (`spec.nfs`) instead of a CSI driver for simplicity and reliability.
 
-Flux deploys it (the `storage-classes` Kustomization in `clusters/homelab/infrastructure.yaml`).
+Flux deploys it (`cluster/infrastructure/nfs-direct-storageclass.yaml`).
 
 **Verify deployment:**
 ```bash

@@ -44,24 +44,10 @@ creates its own `library/` inside, originals are at
 database is the container path (`/data/library/...`); strip `/data` and prepend
 `/media/data/immich/library` to get the host path.
 
-> ⚠️ **The SSD split described in earlier revisions of this file is not in
-> effect.** It claimed thumbnails, encoded video and profile pictures lived on
-> `/srv/app-storage/immich/`. They do not, and never have on this host:
->
-> - `values.yaml` sets only `immich.persistence.library.existingClaim`, so the
->   chart mounts nothing else — `immich-server` has exactly one data mount.
-> - `/srv/app-storage/immich/` **does not exist**; `/srv/app-storage/` has no
->   `immich` directory at all.
-> - `kustomization.yaml` does still create PVCs `immich-thumbs` (20Gi),
->   `immich-encoded-video` (30Gi), `immich-profile` (1Gi) and `immich-config`
->   (10Gi). All four are `Bound` and all four are **unused** — a static NFS PV
->   binds without the server path having to exist, so `Bound` proves nothing
->   here.
->
-> Adopting the split would mean creating those directories on the SSD, wiring
-> the claims into `values.yaml`, and **moving the existing 50G of thumbs and
-> encoded video** — not just pointing at empty mounts, which would orphan what
-> is already there. Until then, treat the four extra PVCs as dead weight.
+Thumbnails, encoded video and profile pictures live in that same library
+volume: `values.yaml` sets only `immich.persistence.library.existingClaim`. An
+SSD split would need new claims in `values.yaml` and moving the existing ~50G
+of thumbs and encoded video.
 
 ## Deployment
 

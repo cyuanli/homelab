@@ -21,9 +21,11 @@ flux reconcile kustomization <name> --with-source    # sync now
 flux events -A --types=Warning                       # why a sync failed
 ```
 
-- `clusters/homelab/` is the entry point. `infrastructure.yaml` and `apps.yaml`
-  hold one Flux Kustomization per folder under `cluster/`; `flux-system/` is Flux
-  itself (`flux install --export` for 2.10.1).
+- `clusters/homelab/` is the entry point: one Flux Kustomization `infrastructure`
+  for `cluster/infrastructure/`, then one per category folder in
+  `cluster/applications/` (`utilities`, `ai`, `location`, `automation`, `media`,
+  `cloud`, `monitoring`). `flux-system/` is Flux itself
+  (`flux install --export` for 2.10.1).
 - Helm charts are HelmReleases next to their values file. Bump `version:` in the
   HelmRelease (Immich: `ref.tag` in its OCIRepository). The values file becomes a
   ConfigMap that Flux watches, so editing it upgrades the release.
@@ -693,7 +695,7 @@ kubectl delete certificaterequest -n <namespace> <request-name>
 
 ## Upgrading Traefik
 
-Traefik is a plain-manifest DaemonSet (`cluster/manifests/traefik/`), not a
+Traefik is a plain-manifest DaemonSet (`cluster/infrastructure/traefik/`), not a
 Helm chart, so CRDs and RBAC are upgraded by hand. Read
 https://doc.traefik.io/traefik/migrate/v3/ for every version in between.
 
@@ -708,7 +710,7 @@ https://doc.traefik.io/traefik/migrate/v3/ for every version in between.
 2. One node first. The VPS round-robins across all three, so the others keep
    serving. Suspend Flux, or it reverts the next two commands:
    ```bash
-   flux suspend kustomization traefik
+   flux suspend kustomization infrastructure
    kubectl patch ds -n infrastructure traefik -p '{"spec":{"updateStrategy":{"type":"OnDelete","rollingUpdate":null}}}'
    kubectl set image -n infrastructure ds/traefik traefik=traefik:$V
    kubectl delete -n infrastructure pod -l app=traefik --field-selector spec.nodeName=cyl-optiplex9020
@@ -718,7 +720,7 @@ https://doc.traefik.io/traefik/migrate/v3/ for every version in between.
    and compare with a node still on the old version. Then delete the other
    pods one at a time.
 4. Set the image in `traefik-deployment.yaml`, commit, push, then
-   `flux resume kustomization traefik`. That also restores the RollingUpdate
+   `flux resume kustomization infrastructure`. That also restores the RollingUpdate
    strategy.
 
 ## VPS Proxy

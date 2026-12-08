@@ -9,8 +9,6 @@ resources:
   - redis.yaml
   - storage-pvs.yaml
   - storage-pvcs.yaml
-  - storage-cache-pvs.yaml
-  - storage-cache-pvcs.yaml
   - ingress.yaml
   - middleware.yaml
   - helmrelease.yaml

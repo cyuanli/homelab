@@ -37,8 +37,6 @@ spec:
         - name: config
           mountPath: /etc/traefik
           readOnly: true
-        - name: acme
-          mountPath: /acme
         livenessProbe:
           httpGet:
             path: /ping
@@ -62,9 +60,6 @@ spec:
       - name: config
         configMap:
           name: traefik-config
-      - name: acme
-        persistentVolumeClaim:
-          claimName: traefik-acme-nfs
       nodeSelector:
         kubernetes.io/arch: amd64
         node-role.kubernetes.io/control-plane: "true"

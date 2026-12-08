@@ -12,11 +12,10 @@ Internet → VPS (Nginx) → Tailscale VPN → K3s Cluster (Traefik) → Applica
 - **K3s**: Lightweight Kubernetes with 3-node HA control plane (embedded etcd).
   3 servers (`cyl-homelab`, `cyl-aspiree17`, `cyl-optiplex9020`) and
   3 LAN agents (`cyl-inspiron14`, `cyl-xps13`, `cyl-yoga213`). `cyl-mitx` is a
-  remote, Tailscale-only agent, tainted `homelab/remote`. Its pod networking to
-  the LAN nodes doesn't work yet, so only hostNetwork pods (node-exporter,
-  smartctl-exporter) work there.
+  remote, Tailscale-only agent, tainted `homelab/remote`. Pod traffic between
+  all nodes runs over Tailscale (flannel on `tailscale0`).
 - **Traefik**: Ingress controller with automatic HTTPS. Deployed from
-  `cluster/manifests/traefik/` as a **DaemonSet in the `infrastructure`
+  `cluster/infrastructure/traefik/` as a **DaemonSet in the `infrastructure`
   namespace** — not the K3s bundled Traefik in `kube-system`.
   The `web` entrypoint redirects all HTTP to HTTPS (ACME HTTP-01 follows the
   redirect).
@@ -50,9 +49,9 @@ Internet → VPS (Nginx) → Tailscale VPN → K3s Cluster (Traefik) → Applica
 | `ai` | Hermes Agent (Matrix gateway), embeddings server for its semantic index |
 | `cert-manager` | cert-manager controller, cainjector, webhook |
 
-`cluster/manifests/namespaces/namespaces.yaml` creates every namespace except
+`cluster/infrastructure/namespaces.yaml` creates every namespace except
 `cert-manager`, which its installer creates. App folders don't define their
-namespace, so apply it first.
+namespace; Flux applies `infrastructure` before the apps.
 
 ## Storage Architecture
 
