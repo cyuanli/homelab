@@ -509,12 +509,12 @@ enforced in layers:
 
 - `--setting-sources user`: the repo's `.claude/settings.local.json` is NOT loaded. It
   pre-approves `kubectl delete/apply/exec`, `bash`, `curl` etc.
-- `settings.json`: allowlist (kubectl, journalctl, `systemctl status`, git log/diff,
-  `check-alerts.sh`, reads inside the repo), with `dontAsk` + `--permission-prompts none` so
-  anything else is denied, never asked.
+- `settings.json`: allowlist (kubectl, journalctl, `systemctl status`, git log/diff/show/blame/grep,
+  `check-alerts.sh`, reads inside the repo and in Claude's memory folder for this repo), with
+  `dontAsk` + `--permission-prompts none` so anything else is denied, never asked.
 - `guard.sh` (PreToolUse hook): rejects kubectl verbs other than get/describe/logs/top/events/…,
-  anything mentioning secrets/tokens/passwords/`.env.local`, redirection, `$(…)`, shells, `rm`,
-  `curl`, `ssh`, `sudo`, write-y `git`/`systemctl`. Test it by piping
+  anything mentioning secrets/tokens/passwords/`.env.local` or `~/.claude` outside the memory
+  folder, redirection, `$(…)`, shells, `rm`, `curl`, `ssh`, `sudo`, write-y `git`/`systemctl`. Test it by piping
   `{"tool_name":"Bash","tool_input":{"command":"…"}}` into it; exit 2 = blocked.
 - `prompt.md`: how to look things up, shared by both jobs. Each job appends its own `prompt.md`.
 

@@ -3,6 +3,7 @@
     "defaultMode": "dontAsk",
     "allow": [
       "Read(//home/cyl/homelab/**)",
+      "Read(//home/cyl/.claude/projects/-home-cyl-homelab/memory/**)",
       "Bash(cd /home/cyl/homelab)",
       "Bash(kubectl:*)",
       "Bash(scripts/check-alerts.sh:*)",
@@ -12,6 +13,9 @@
       "Bash(git log:*)",
       "Bash(git diff:*)",
       "Bash(git status:*)",
+      "Bash(git show:*)",
+      "Bash(git blame:*)",
+      "Bash(git grep:*)",
       "Bash(df:*)",
       "Bash(free:*)",
       "Bash(ps:*)",
