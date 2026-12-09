@@ -20,11 +20,26 @@ kind: PersistentVolumeClaim
 metadata:
   name: prometheus-kube-prometheus-stack-prometheus-db-prometheus-kube-prometheus-stack-prometheus-0
   namespace: monitoring
+  # TSDB is regenerable: cache group, no backups
+  labels:
+    recurring-job.longhorn.io/source: enabled
+    recurring-job-group.longhorn.io/cache: enabled
 spec:
   accessModes:
     - ReadWriteOnce
-  storageClassName: nfs-direct
-  volumeName: prometheus-data-nfs
+  storageClassName: longhorn
   resources:
     requests:
       storage: 20Gi
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: grafana-data
+  namespace: monitoring
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: longhorn
+  resources:
+    requests:
+      storage: 2Gi

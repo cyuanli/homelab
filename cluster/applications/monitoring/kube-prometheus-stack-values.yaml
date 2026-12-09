@@ -38,7 +38,7 @@ prometheus:
     storageSpec:
       volumeClaimTemplate:
         spec:
-          storageClassName: nfs-direct
+          storageClassName: longhorn
           accessModes: ["ReadWriteOnce"]
           resources:
             requests:
@@ -172,9 +172,13 @@ grafana:
 
   persistence:
     enabled: true
-    storageClassName: nfs-direct
-    existingClaim: grafana-data-nfs
-    size: 10Gi
+    storageClassName: longhorn
+    existingClaim: grafana-data
+    size: 2Gi
+
+  # RWO Longhorn volume: a second pod can't attach during a rolling update
+  deploymentStrategy:
+    type: Recreate
 
   securityContext:
     fsGroup: 472
