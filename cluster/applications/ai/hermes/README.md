@@ -5,29 +5,34 @@ Claude subscription via the official
 [claude-subscription-directsdk](https://hermes-agent.nousresearch.com/marketplace/claude-subscription-directsdk)
 plugin (shells out to the `claude` CLI). Experimental; may stop working if Anthropic changes policy.
 
-Hermes state (config, memories, skills, plugin, `claude` binary and login, Matrix crypto store) lives in
-`/srv/app-storage/hermes` on `cyl-optiplex9020` (moved off cyl-homelab on 2026-12-07; its SQLite
-databases rule out NFS). The Proton Bridge login is in `/srv/app-storage/hermes-bridge` next to it.
-The `hermes-backup` CronJob (01:40, on the same node, like OwnTracks') rsyncs `hermes/` minus
-caches and the bridge login to the pool at `/media/data/hermes/{hermes,hermes-bridge}`
-(PV `hermes-backups`), which is a borg source.
+Hermes state (config, memories, skills, plugin, `claude` binary and login, Matrix crypto store) lives on
+Longhorn (`volumes.yaml`, 2 replicas; its SQLite databases rule out NFS), so Hermes runs on any node
+but cyl-homelab and prefers cyl-optiplex9020. Moved from the optiplex9020 hostPath
+`/srv/app-storage/hermes` on 2026-12-09.
+
+| PVC | Mounted at | Backed up |
+|---|---|---|
+| `hermes-data` | `/opt/data` | yes, `backup-nightly` |
+| `hermes-bridge` | Proton Bridge `/root` | yes, `backup-nightly` |
+| `hermes-cache` | `/opt/data/{cache,.cache,.local,.npm,home/.cache,home/.npm,installs,stt,index/models,library}` (subPaths) | no, `cache` group |
+
+Anything rebuildable that grows under `/opt/data` should get a subPath mount on `hermes-cache`,
+or it lands in the nightly backup. `library` holds the books: not backed up, keep the originals
+elsewhere. `.local` holds the hand-installed `himalaya`; reinstall it if `hermes-cache` is lost.
 
 ## Backup and restore
 
 A Hermes cron job ("State snapshot", 01:30 Europe/Zurich, keeps 7) writes consistent copies of `state.db`,
 `kanban.db`, `projects.db`, `response_store.db` and `cron/executions.db` to
-`/opt/data/state-snapshots/`. It must finish before the `hermes-backup` CronJob at 01:40, which must finish before the 02:00 SnapRAID sync. `BackupCronJobStale` fires after 2 days without a successful run. Borg also picks up
-the live `*.db` files, but those copies may be torn; restore from the snapshots instead.
+`/opt/data/state-snapshots/`. Longhorn's `backup-nightly` (23:30) backs up `hermes-data` and
+`hermes-bridge` from a snapshot of each volume, so the live databases are crash-consistent too;
+the state snapshots in a backup are from the night before. Borg takes the backups off-box from
+`/media/data/longhorn-backups`.
 
-Copied live only, accepted: `platforms/matrix/store/crypto.db` (on breakage, new token, see
-below), `index/index.db` (rebuildable), `runs_idempotency.db`, `cron/deliveries.db`,
-`cron/notepad.db`. Hermes's weekly reflection flags new `.db` files outside the snapshots.
-
-Restore: copy `hermes/` back from the pool copy `/media/data/hermes/hermes` (or
-`borgmatic extract --path media/data/hermes/hermes`, or `--path srv/app-storage/hermes` for archives
-before 2026-12-08) onto cyl-optiplex9020, as uid 10000, then
-`/snapshot restore <name>` in Hermes. Don't schedule `hermes backup`: its ~3.4 GB zip
-doesn't dedupe in borg.
+Restore: restore the volume's backup to a new volume (see docs/STORAGE.md, Longhorn), point the PVC
+at it, then `/snapshot restore <name>` in Hermes if a database needs it. Archives before
+2026-12-09 have the old file copy: `borgmatic extract --path media/data/hermes/hermes`. Don't
+schedule `hermes backup`: its ~3.4 GB zip doesn't dedupe in borg.
 
 ## Setup
 
@@ -73,7 +78,7 @@ folder to `/opt/data/plugins/` (owned by `hermes`) and `$H hermes plugins enable
 matrix-late-key-retry`; it loads live. Drop it once upstream retries late keys.
 
 If encryption breaks, get a new token (new device) and delete
-`/srv/app-storage/hermes/platforms/matrix/store/crypto.db`.
+`/opt/data/platforms/matrix/store/crypto.db` (on the `hermes-data` volume).
 
 `hermes` drops to the `hermes` user on its own; anything else run via `exec` must use
 `s6-setuidgid` or it writes root-owned files into `/opt/data`.
@@ -119,7 +124,7 @@ restart is needed after it first installs); model cache via `HF_HOME`. On cyl-ho
 Hermes built its own search index (`/opt/data/scripts/semindex.py`, fastembed with
 `multilingual-e5-large`) over the vault and chats, stored in `/opt/data/index`. The model is 2.1GB
 on disk and loading it OOM-killed the container at the old 2Gi limit, hence 4Gi. The model cache
-`index/models` is excluded from `hermes-backup` (re-downloads on first use).
+`index/models` is on `hermes-cache` (re-downloads on first use).
 
 The same model is kept loaded by `ai/embeddings` on `cyl-aspiree17`
 (`http://embeddings.ai.svc:8080/embed`), so `semindex.py` can query it instead of loading it locally.
@@ -133,7 +138,7 @@ itself when it detects Docker.
 ## Library
 
 `/opt/data/library` holds large reference files (books in `library/books`, extracted text that
-`semindex.py` indexes in `library/books/extracted`). Excluded from `hermes-backup`, so keep the
+`semindex.py` indexes in `library/books/extracted`). On `hermes-cache`, not backed up, so keep the
 originals elsewhere. Copy files in as the `hermes` user, e.g.
 `kubectl -n ai exec -i deploy/hermes -c hermes -- /command/s6-setuidgid hermes sh -c "cat > /opt/data/library/books/x.pdf" < x.pdf`.
 
@@ -165,7 +170,7 @@ NFS client, so Syncthing would only see Hermes's edits at the hourly rescan.
 Official Proton `.deb` on stock Debian, installed at every container start and checked against
 `BRIDGE_SHA256` (verified against Proton's signing key `D51E64D3E63EDC3EEF7864CEE2C75D68E6234B07`).
 Listens on `127.0.0.1:1143` (IMAP) / `:1025` (SMTP) inside the pod only. Its vault and keyring live
-in `/srv/app-storage/hermes-bridge`, which Hermes doesn't mount; `hermes-backup` copies it. Hermes reads mail with the bundled `himalaya` skill and is told not to send or modify;
+on the `hermes-bridge` volume, which Hermes doesn't mount. Hermes reads mail with the bundled `himalaya` skill and is told not to send or modify;
 nothing enforces that.
 
 `himalaya` (v2) lives in `/opt/data/.local/bin`, installed with the upstream `install.sh`

@@ -13,3 +13,17 @@ spec:
   # borg keeps the history
   retain: 3
   concurrency: 2
+---
+# volumes that need no backup (PVC label recurring-job-group.longhorn.io/cache); trim frees deleted cache files
+apiVersion: longhorn.io/v1beta2
+kind: RecurringJob
+metadata:
+  name: trim-weekly
+  namespace: longhorn-system
+spec:
+  cron: "0 4 * * 0"
+  task: filesystem-trim
+  groups:
+    - cache
+  retain: 0
+  concurrency: 1

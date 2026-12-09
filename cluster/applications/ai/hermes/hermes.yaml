@@ -18,8 +18,22 @@ spec:
         app: hermes
     spec:
       automountServiceAccountToken: false
-      nodeSelector:
-        kubernetes.io/hostname: cyl-optiplex9020
+      # off cyl-homelab; prefer optiplex9020, where it ran before Longhorn
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+            - matchExpressions:
+              - key: kubernetes.io/hostname
+                operator: NotIn
+                values: [cyl-homelab]
+          preferredDuringSchedulingIgnoredDuringExecution:
+          - weight: 100
+            preference:
+              matchExpressions:
+              - key: kubernetes.io/hostname
+                operator: In
+                values: [cyl-optiplex9020]
       tolerations:
       - key: workload
         value: essential-only
@@ -44,6 +58,17 @@ spec:
         volumeMounts:
         - name: data
           mountPath: /opt/data
+        # rebuildable, kept off the backed-up volume
+        - {name: cache, mountPath: /opt/data/cache, subPath: cache}
+        - {name: cache, mountPath: /opt/data/.cache, subPath: dot-cache}
+        - {name: cache, mountPath: /opt/data/.local, subPath: dot-local}
+        - {name: cache, mountPath: /opt/data/.npm, subPath: dot-npm}
+        - {name: cache, mountPath: /opt/data/home/.cache, subPath: home-cache}
+        - {name: cache, mountPath: /opt/data/home/.npm, subPath: home-npm}
+        - {name: cache, mountPath: /opt/data/installs, subPath: installs}
+        - {name: cache, mountPath: /opt/data/stt, subPath: stt}
+        - {name: cache, mountPath: /opt/data/index/models, subPath: index-models}
+        - {name: cache, mountPath: /opt/data/library, subPath: library}
         resources:
           requests:
             cpu: 100m
@@ -115,13 +140,14 @@ spec:
             memory: 256Mi
       volumes:
       - name: data
-        hostPath:
-          path: /srv/app-storage/hermes
-          type: DirectoryOrCreate
+        persistentVolumeClaim:
+          claimName: hermes-data
+      - name: cache
+        persistentVolumeClaim:
+          claimName: hermes-cache
       - name: bridge
-        hostPath:
-          path: /srv/app-storage/hermes-bridge
-          type: DirectoryOrCreate
+        persistentVolumeClaim:
+          claimName: hermes-bridge
 ---
 apiVersion: v1
 kind: Service

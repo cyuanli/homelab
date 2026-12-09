@@ -206,7 +206,7 @@ Both take the passphrase from `/etc/borg-check/passphrase-env` (root, 0600, a co
 `borg_check{,_data}_last_run_status` to node-exporter's textfile dir there. Alerts:
 `BorgCheckFailed`, `BorgCheckStale` (16 days), `BorgCheckDataStale` (36 days).
 
-App backup CronJobs (`*-backup`: hermes, minecraft) copy node-local data
+App backup CronJobs (`*-backup`: minecraft) copy node-local data
 to the pool for borg. Longhorn volumes are backed up by Longhorn itself to
 `/media/data/longhorn-backups`, also a borg source (see [Storage](STORAGE.md#longhorn)). `BackupCronJobStale` fires when an unsuspended one hasn't
 succeeded in 2 days, since borg would keep archiving the old copy without error.
@@ -403,7 +403,6 @@ place). That is borg's job.
 >
 > | Source on the SSD | In the mirror | In borg |
 > |---|---|---|
-> | Hermes and its Bridge login, **on cyl-optiplex9020** | no, the `hermes-backup` CronJob copies them to `/media/data/hermes` on the pool | yes, from that copy |
 > | Nextcloud `config/` (local-path PVC) | yes | yes |
 > | DB dumps (`/media/data/db-dumps`, on the pool) | via the dumps | yes |
 > | rest of `/srv/app-storage`: *arr/Jellyfin/qBittorrent configs, Syncthing, openclaw, Grafana | yes | **no** |
@@ -417,7 +416,7 @@ place). That is borg's job.
 Not copied: live database files (Postgres PVCs, `automation/mariadb-data`;
 dumped instead), Prometheus TSDB (`monitoring/prometheus-data`, 11 GB,
 regenerable), Jellyfin cache, qBittorrent incomplete/downloads, and Hermes
-(it has its own backup CronJob, see `cluster/applications/ai/hermes/README.md`).
+(on Longhorn, see `cluster/applications/ai/hermes/README.md`).
 
 ```bash
 sudo systemctl start ssd-mirror.service      # run now

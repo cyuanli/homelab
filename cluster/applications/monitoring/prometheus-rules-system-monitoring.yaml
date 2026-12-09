@@ -247,7 +247,8 @@ spec:
         description: "Last backup {{ $value | humanizeDuration }} ago. Check: kubectl -n longhorn-system get backuptargets,recurringjobs; kubectl -n longhorn-system get backups.longhorn.io -l backup-volume={{ $labels.volume }}"
 
     - alert: LonghornVolumeNeverBackedUp
-      expr: longhorn_volume_last_backup_at == 0
+      # *-cache PVCs are in the cache group on purpose (no backups)
+      expr: longhorn_volume_last_backup_at{pvc!~".+-cache"} == 0
       for: 2d
       labels:
         severity: warning
