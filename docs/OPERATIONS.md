@@ -144,6 +144,11 @@ Per-host vars: `k3s_server_url`, `k3s_tailscale_only` (node-ip and
 flannel-iface on `tailscale0`), and `k3s_extra_args` (e.g.
 `--default-runtime nvidia` on cyl-aspiree17).
 
+CoreDNS runs 2 replicas, on different nodes (k3s's topology spread). k3s's
+manifest leaves `replicas` unset, so the scale survives restarts
+([k3s#1606](https://github.com/k3s-io/k3s/issues/1606)); `k3s.yml` sets it again
+on a rebuilt cluster. Longhorn's best practices ask for at least 2.
+
 ### Nodes off the LAN (Tailscale only)
 
 - Servers must stay on the LAN. k3s does not support embedded etcd across

@@ -83,6 +83,20 @@
             regexp: ^export KUBECONFIG=
             state: present
 
+    # The k3s CoreDNS manifest sets no replicas, so a scale survives restarts (k3s#1606).
+    - name: Run 2 CoreDNS replicas
+      run_once: true
+      block:
+        - name: Read CoreDNS replicas
+          ansible.builtin.command: k3s kubectl -n kube-system get deployment coredns -o jsonpath={.spec.replicas}
+          register: coredns_replicas
+          changed_when: false
+
+        - name: Scale CoreDNS to 2
+          when: coredns_replicas.stdout != "2"
+          ansible.builtin.command: k3s kubectl -n kube-system scale deployment coredns --replicas=2
+          changed_when: true
+
 - name: Install K3s agents
   hosts: agents
   become: true
