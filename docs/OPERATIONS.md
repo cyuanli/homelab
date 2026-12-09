@@ -398,6 +398,11 @@ same night. Metrics: `homelab_ssd_mirror_success` and
 `homelab_ssd_mirror_timestamp_seconds` (`SsdMirrorFailed`, `SsdMirrorStale`).
 A failed run leaves `<date>.partial.failed-<time>` for inspection.
 
+Measure snapshot sizes on the branch disk (`/mnt/data4/backups/ssd-mirror`),
+not through `/media/data`. The pool uses mergerfs `inodecalc=path-hash`, so
+every hard link gets its own inode there and `du` counts each snapshot in full.
+On the branch: 11G for the first day, then 0.3–0.7G a day (December 2026).
+
 What it protects against: the SSD dying. **Not** against deletion or corruption
 older than 7 days, and not against losing the whole machine (same box, same
 place). That is borg's job.
