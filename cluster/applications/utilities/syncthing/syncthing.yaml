@@ -46,6 +46,7 @@ spec:
           volumeMounts:
             - name: syncthing-data
               mountPath: /data
+              subPath: data
       containers:
         - name: syncthing
           image: syncthing/syncthing:2.1.7
@@ -67,8 +68,10 @@ spec:
           volumeMounts:
             - name: syncthing-data
               mountPath: /data
-            - name: syncthing-config
+              subPath: data
+            - name: syncthing-data
               mountPath: /var/syncthing/config
+              subPath: config
           livenessProbe:
             httpGet:
               path: /rest/noauth/health
@@ -113,14 +116,12 @@ spec:
           volumeMounts:
             - name: syncthing-data
               mountPath: /data
+              subPath: data
 
       volumes:
         - name: syncthing-data
           persistentVolumeClaim:
-            claimName: syncthing-data
-        - name: syncthing-config
-          persistentVolumeClaim:
-            claimName: syncthing-config
+            claimName: syncthing-store
 
 ---
 apiVersion: v1

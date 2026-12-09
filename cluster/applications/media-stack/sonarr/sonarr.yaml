@@ -7,6 +7,8 @@ metadata:
     app: sonarr
 spec:
   replicas: 1
+  strategy:
+    type: Recreate
   selector:
     matchLabels:
       app: sonarr
@@ -59,7 +61,7 @@ spec:
       volumes:
       - name: sonarr-config
         persistentVolumeClaim:
-          claimName: sonarr-config
+          claimName: sonarr-store
       - name: media-data
         persistentVolumeClaim:
           claimName: media-data

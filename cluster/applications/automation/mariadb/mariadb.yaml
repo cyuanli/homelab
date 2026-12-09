@@ -70,7 +70,7 @@ spec:
       volumes:
         - name: mariadb-data
           persistentVolumeClaim:
-            claimName: mariadb-home-assistant-data
+            claimName: mariadb-store
 ---
 apiVersion: v1
 kind: Service

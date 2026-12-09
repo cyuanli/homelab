@@ -7,6 +7,8 @@ metadata:
     app: radarr
 spec:
   replicas: 1
+  strategy:
+    type: Recreate
   selector:
     matchLabels:
       app: radarr
@@ -59,7 +61,7 @@ spec:
       volumes:
       - name: radarr-config
         persistentVolumeClaim:
-          claimName: radarr-config
+          claimName: radarr-store
       - name: media-data
         persistentVolumeClaim:
           claimName: media-data

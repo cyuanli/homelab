@@ -52,7 +52,7 @@ spec:
             name: mosquitto-config
         - name: mosquitto-data
           persistentVolumeClaim:
-            claimName: mosquitto-data
+            claimName: mosquitto-store
 ---
 apiVersion: v1
 kind: ConfigMap

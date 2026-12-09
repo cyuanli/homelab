@@ -78,7 +78,7 @@ spec:
       volumes:
       - name: qbittorrent-config
         persistentVolumeClaim:
-          claimName: qbittorrent-config
+          claimName: qbittorrent-store
       - name: incomplete-downloads
         persistentVolumeClaim:
           claimName: qbittorrent-incomplete
