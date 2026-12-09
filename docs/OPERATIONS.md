@@ -669,7 +669,7 @@ https://doc.traefik.io/traefik/migrate/v3/ for every version in between.
 1. Apply the target version's CRDs and compare its RBAC with
    `traefik-rbac.yaml`:
    ```bash
-   V=v3.7.19
+   V=v3.7.21
    kubectl apply --server-side --force-conflicts -f \
      https://raw.githubusercontent.com/traefik/traefik/$V/docs/content/reference/dynamic-configuration/kubernetes-crd-definition-v1.yml
    curl -s https://raw.githubusercontent.com/traefik/traefik/$V/docs/content/reference/dynamic-configuration/kubernetes-crd-rbac.yml
