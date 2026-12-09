@@ -410,7 +410,7 @@ place). That is borg's job.
 > |---|---|---|
 > | Nextcloud `config/` (local-path PVC) | yes | yes |
 > | DB dumps (`/media/data/db-dumps`, on the pool) | via the dumps | yes |
-> | rest of `/srv/app-storage`: *arr/Jellyfin/qBittorrent configs, Syncthing, openclaw, Grafana | yes | **no** |
+> | rest of `/srv/app-storage`: openclaw, embeddings, caches, and the pre-Longhorn copies of the *arr/Jellyfin/qBittorrent configs, Syncthing, Grafana (until cleanup) | yes | **no** |
 > | `/var/lib/rancher/k3s/storage` (Nextcloud app, Redis, OwnTracks recorder config) | yes | only Nextcloud `config/` |
 > | etcd snapshots + k3s server token | yes | **no** |
 > | Zigbee2MQTT data, **on cyl-mitx** (`/srv/app-storage/zigbee2mqtt`, next to the dongle) | no | **no**: no backup at all |
@@ -420,8 +420,8 @@ place). That is borg's job.
 
 Not copied: live database files (Postgres PVCs, `automation/mariadb-data`;
 dumped instead), Prometheus TSDB (`monitoring/prometheus-data`, 11 GB,
-regenerable), Jellyfin cache, qBittorrent incomplete/downloads, and Hermes
-(on Longhorn, see `cluster/applications/ai/hermes/README.md`).
+regenerable), Jellyfin cache, qBittorrent incomplete/downloads, and anything on
+Longhorn (Longhorn backs it up itself, see [Storage](STORAGE.md#longhorn)).
 
 ```bash
 sudo systemctl start ssd-mirror.service      # run now

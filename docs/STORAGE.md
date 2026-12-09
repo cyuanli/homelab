@@ -3,7 +3,7 @@
 ```
 /mnt/data1..4   →  mergerfs  →  /media/data (pool)   ─┐
 /mnt/parity1    →  SnapRAID parity (1 disk failure)    ├→ NFS (cyl-homelab, 192.168.1.94) → nfs-direct PVs
-/srv/app-storage (OS SSD): configs, caches            ─┘
+/srv/app-storage (OS SSD): caches, leftovers         ─┘
 ```
 
 All on `cyl-homelab`. Disks, serials and failure scenarios:
@@ -236,6 +236,11 @@ the default class (a PVC must name it).
   so label a new node before Longhorn runs there.
 - cyl-homelab (worn SSD) and inspiron14 (HDD) run Longhorn pods but hold no
   replicas. cyl-mitx runs no Longhorn (remote, synchronous writes over the WAN).
+- On it (2026-12-09): Hermes, the OwnTracks recorder, Prometheus, Grafana, Syncthing,
+  Mosquitto, MariaDB (HA recorder), the *arr apps, qBittorrent and Jellyfin config.
+  Jellyfin's cache and qBittorrent's incomplete downloads stay on `/exports/configs`.
+  A PVC moved off NFS gets a new name (`<app>-store`); the old NFS PV/PVC stays
+  until the data on it is deleted.
 - When a node dies, Longhorn force-deletes its Deployment/StatefulSet pods
   (`nodeDownPodDeletionPolicy`), so they restart elsewhere after the ~5 min eviction.
 - The chart's NetworkPolicies (`restrictInternalTraffic`, on by default) only let

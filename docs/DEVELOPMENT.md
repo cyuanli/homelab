@@ -147,7 +147,8 @@ For services needing persistent storage on the NAS:
 
 1. Create the directory on the storage node (`cyl-homelab`):
    - bulk / read-heavy data → `sudo mkdir -p /media/data/<service>`
-   - write-heavy config or cache → `sudo mkdir -p /srv/app-storage/<service>`
+   - app config, SQLite, databases → not NFS: a `longhorn` PVC (see [Storage](STORAGE.md#longhorn))
+   - cache → `sudo mkdir -p /srv/app-storage/<service>`
 2. Create a PV with `storageClassName: nfs-direct` pointing at the NFS path
    (see existing `storage-pvs.yaml` files)
 3. Create a matching PVC
