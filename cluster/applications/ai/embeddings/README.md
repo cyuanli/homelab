@@ -1,7 +1,7 @@
 # Embeddings
 
 Keeps `intfloat/multilingual-e5-large` (fastembed's ONNX export `Qdrant/multilingual-e5-large-onnx`)
-loaded on `cyl-aspiree17` so Hermes's `semindex.py` doesn't load 2.1GB into its own pod for every
+loaded on `cyl-mitx` (remote site, tolerates `homelab/remote`) so Hermes's `semindex.py` doesn't load 2.1GB into its own pod for every
 search and update. Same fastembed/onnxruntime versions as Hermes's venv, so vectors match the
 existing index (checked: cosine 1.000000 against stored chunks). Bump them together with Hermes's.
 
@@ -23,7 +23,8 @@ Peak ~2.3Gi.
 
 ## Model files
 
-`/srv/app-storage/embeddings` on `cyl-aspiree17` (hostPath, not backed up). The container runs
+`/srv/app-storage/embeddings` on `cyl-mitx` (hostPath, not backed up). `cyl-aspiree17` keeps the
+old copy; switch back by changing the nodeSelector. The container runs
 offline (`HF_HUB_OFFLINE=1`) and waits for `/models/.ready`. To (re)fill it, copy Hermes's cache:
 
 ```bash

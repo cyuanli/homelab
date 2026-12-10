@@ -19,7 +19,11 @@ spec:
     spec:
       automountServiceAccountToken: false
       nodeSelector:
-        kubernetes.io/hostname: cyl-aspiree17
+        kubernetes.io/hostname: cyl-mitx
+      tolerations:
+      - key: homelab/remote
+        value: "true"
+        effect: NoSchedule
       initContainers:
       - name: chown
         image: busybox:1.37
