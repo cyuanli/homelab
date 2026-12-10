@@ -17,15 +17,15 @@ curl -s embeddings.ai.svc:8080/embed -H 'Content-Type: application/json' -d '{"i
 
 e5 needs the `query: ` / `passage: ` prefix on each input; the server doesn't add it.
 
-One query takes ~0.15s. Bulk is slow on this 2-core i7-6500U: ~2.6s per long chunk (16 in 42s),
+One query takes ~0.1s from Hermes. Bulk is CPU-bound at the 3-core limit: 16 long chunks in 40s on
+mitx's Ryzen 5 2600 (42s on aspiree17's i7-6500U),
 fine for the hourly incremental update but a full re-index takes hours. Requests are serialized.
 Peak ~2.3Gi.
 
 ## Model files
 
-`/srv/app-storage/embeddings` on `cyl-mitx` (hostPath, not backed up). `cyl-aspiree17` keeps the
-old copy; switch back by changing the nodeSelector. The container runs
-offline (`HF_HUB_OFFLINE=1`) and waits for `/models/.ready`. To (re)fill it, copy Hermes's cache:
+`/srv/app-storage/embeddings` on `cyl-mitx` (hostPath, not backed up). To move nodes, refill it
+on the new node first. The container runs offline (`HF_HUB_OFFLINE=1`) and waits for `/models/.ready`. To (re)fill it, copy Hermes's cache:
 
 ```bash
 kubectl -n ai exec deploy/hermes -c hermes -- tar -C /opt/data/index/models -cf - --exclude=.locks . \
