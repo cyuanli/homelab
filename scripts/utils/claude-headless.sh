@@ -22,3 +22,12 @@ claude_headless() {
         --append-system-prompt "$system_prompt" \
         "$@") > "$out" 2> "$err"
 }
+
+# Usage: claude_headless_followups <source> <ref> <result>
+# Files the last "Follow-up:" section of a run's final message (format set in config/claude-readonly/prompt.md)
+claude_headless_followups() {
+    awk '/^\**Follow-up:/ { buf = ""; f = 1; sub(/^\**Follow-up:\**[[:space:]]*/, ""); if (length) buf = $0 "\n"; next }
+         f { buf = buf $0 "\n" }
+         END { printf "%s", buf }' <<< "$3" \
+        | "$CLAUDE_HEADLESS_REPO/scripts/followups.sh" add "$1" "$2"
+}

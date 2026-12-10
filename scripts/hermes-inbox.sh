@@ -107,4 +107,5 @@ done
     echo "$(date -Is) ${files[*]} ($elapsed, resume: cd ~/homelab && claude -r $session)"
     sed 's/^/    /' <<< "$result"
 } >> "$STATE_DIR/log"
+claude_headless_followups hermes-inbox "${files[*]} · claude -r $session" "$result"
 log_success "Answered: ${files[*]}"

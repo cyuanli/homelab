@@ -122,6 +122,7 @@ footer="cyl-homelab · ${elapsed} · ${turns} turns"
 
 if [[ "$rc" -eq 0 && "$is_error" != true && -n "$result" ]]; then
     post_discord "🔎 Claude investigated: $names" "$result" 5793266 "$footer"
+    claude_headless_followups claude-investigate "$names · claude -r $session" "$result"
     log_success "Report posted for: $names"
 else
     reason="exit code $rc"

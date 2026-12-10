@@ -518,6 +518,19 @@ enforced in layers:
   `{"tool_name":"Bash","tool_input":{"command":"…"}}` into it; exit 2 = blocked.
 - `prompt.md`: how to look things up, shared by both jobs. Each job appends its own `prompt.md`.
 
+Every run ends its final message with a `Follow-up:` section (bullets or `none`). The job script
+passes it to `claude_headless_followups`, which files it with `scripts/followups.sh` in
+`~/.local/state/followups/open/`, one file per run with source, time and `claude -r` session. The
+run itself writes nothing. The repo's `.claude/settings.json` SessionStart hook prints only the
+number of open follow-ups, so their text, written after reading untrusted input, never enters a
+session unasked. A new headless job adds one `claude_headless_followups <source> <ref> "$result"`
+call.
+
+```bash
+scripts/followups.sh list          # open follow-ups
+scripts/followups.sh done <id>     # close one (moves it to done/)
+```
+
 Allow rules match on command prefix, so `kubectl -n ai get` does NOT match `Bash(kubectl get:*)`.
 That's why `settings.json` allows all of `kubectl` and `guard.sh` checks the verb.
 

@@ -15,3 +15,7 @@ Your tools are read-only and anything else is denied automatically. Don't try to
 - Never put secrets, tokens, passwords or personal data in what you write.
 - If you can't establish something, say "unknown". Don't present a guess as a finding.
 
+
+## Follow-ups
+
+End your final message with a line that starts `Follow-up:`, then one `- ` bullet for each thing the owner or a later interactive session should do or check. Make each bullet stand on its own: what, where, why. If there's nothing, write `Follow-up: none`. The script files these where the owner sees them; don't repeat things that are already handled.

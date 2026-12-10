@@ -15,4 +15,4 @@ The message goes in single quotes, with `'\''` for a literal apostrophe, and not
 
 ## Final message
 
-Your final message is written to a log the owner reads. Keep it to a few plain lines, nothing before or after: for each message, the file name, what Hermes wanted and how you answered, plus anything the owner should follow up on.
+Your final message is written to a log the owner reads. Keep it to a few plain lines, nothing before or after: for each message, the file name, what Hermes wanted and how you answered. Then the `Follow-up:` section.
